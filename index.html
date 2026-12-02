@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Order Tracking — Project Recovery Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME — ubah warna & font di sini
+   =========================================== */
+:root {
+    --paper: #F6F5F1;
+    --card: #FFFFFF;
+    --ink: #0F1C2E;
+    --ink-2: #33414F;
+    --muted: #6B7686;
+    --line: #E2DFD7;
+    --navy: #13365E;
+    --navy-2: #1F5390;
+    --navy-soft: #E7EEF6;
+    --green: #1E8556;
+    --green-soft: #E1F2E8;
+    --red: #B5483B;
+    --red-soft: #F7E1DD;
+    --amber: #8E6406;
+    --amber-soft: #F8EDCC;
+    --stage-bg: #0B1522;
+    --slide-bg: var(--paper);
+    --f: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   FIXED 16:9 STAGE (viewport-base.css, lengkap)
+   =========================================== */
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: var(--slide-bg, #fff); }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; display: block; visibility: hidden; opacity: 0; pointer-events: none; background: var(--slide-bg, #fff); }
+.slide.active, .slide.visible { visibility: visible; opacity: 1; pointer-events: auto; z-index: 1; }
+img, video, canvas, svg { max-width: 100%; max-height: 100%; }
+.deck-controls { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 1000; }
+@media print {
+    html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+    .deck-viewport { position: static; overflow: visible; background: #fff; }
+    .deck-stage { position: static; width: auto; height: auto; transform: none !important; background: none; }
+    .slide { position: relative; display: block !important; visibility: visible !important; opacity: 1 !important; pointer-events: auto !important; width: 1920px; height: 1080px; break-after: page; page-break-after: always; }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .deck-controls { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.2s !important; }
+}
+
+/* ===========================================
+   BASE
+   =========================================== */
+body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antialiased; }
+.deck-stage { font-family: var(--f); color: var(--ink); }
+
+/* Transisi antar slide: geser + fade */
+.slide {
+    transition: opacity .55s var(--ease), visibility .55s, transform .7s var(--ease);
+    transform: translateX(48px);
+}
+.slide.past { transform: translateX(-48px); }
+.slide.active { transform: none; }
+
+/* Atmosfer: grid titik di pojok kanan atas */
+.slide::before {
+    content: ''; position: absolute; right: 0; top: 0; width: 720px; height: 460px;
+    background-image: radial-gradient(rgba(19, 54, 94, .16) 1.6px, transparent 1.8px);
+    background-size: 26px 26px;
+    -webkit-mask-image: linear-gradient(215deg, #000 0%, transparent 62%);
+    mask-image: linear-gradient(215deg, #000 0%, transparent 62%);
+    pointer-events: none;
+}
+
+/* Reveal bertahap — atur urutan dengan style="--d:n" */
+.rv { opacity: 0; transform: translateY(18px); transition: opacity .6s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--d, 0) * 90ms + 180ms); }
+.slide.visible .rv { opacity: 1; transform: none; }
+
+/* ===========================================
+   HEADER & BODY SLIDE
+   =========================================== */
+.hd { position: absolute; left: 96px; right: 96px; top: 70px; }
+.kick { font: 600 17px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--navy-2); display: flex; gap: 14px; align-items: center; }
+.kick b { background: var(--navy); color: #fff; padding: 6px 10px; border-radius: 6px; font-weight: 600; }
+.kick .bk { background: var(--amber-soft); color: var(--amber); padding: 6px 10px; border-radius: 6px; }
+h2 { font-weight: 750; font-size: 50px; line-height: 1.12; letter-spacing: -.022em; margin-top: 20px; max-width: 1680px; }
+.bd { position: absolute; left: 96px; right: 96px; top: 238px; bottom: 118px; }
+.bd.t2 { top: 286px; }
+.lbl-s { font: 600 15px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.notes { display: none; }
+
+/* ===========================================
+   CHROME DI DALAM STAGE: footer + tracker
+   =========================================== */
+.chrome { position: absolute; left: 96px; right: 96px; bottom: 38px; height: 40px; z-index: 20; display: flex; align-items: center; justify-content: space-between; font-size: 16px; color: var(--muted); pointer-events: none; transition: color .4s; }
+.chrome .deckname { font-weight: 600; letter-spacing: .01em; }
+.chrome .pg { font: 600 17px var(--mono); color: var(--navy); min-width: 150px; text-align: right; }
+.tracker { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; pointer-events: auto; }
+.tracker .seg { width: 34px; height: 3px; background: var(--line); transition: background .4s; }
+.tracker .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #C9CDD3; background: var(--paper); cursor: pointer; transition: all .35s var(--ease); position: relative; }
+.tracker .dot.done { background: var(--navy); border-color: var(--navy); }
+.tracker .seg.done { background: var(--navy); }
+.tracker .dot.cur { background: var(--green); border-color: var(--green); transform: scale(1.5); box-shadow: 0 0 0 5px rgba(30, 133, 86, .18); }
+.tracker .dot:hover { transform: scale(1.5); }
+.chrome.dark { color: rgba(255, 255, 255, .6); }
+.chrome.dark .pg { color: #fff; }
+.chrome.dark .tracker .seg { background: rgba(255, 255, 255, .18); }
+.chrome.dark .tracker .dot { background: transparent; border-color: rgba(255, 255, 255, .35); }
+.chrome.dark .tracker .dot.cur { background: var(--green); border-color: var(--green); }
+
+/* ===========================================
+   KOMPONEN UMUM
+   =========================================== */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 21px; }
+.tbl th { font: 600 14.5px/1.25 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: left; padding: 0 18px 14px; border-bottom: 2px solid var(--ink); }
+.tbl td { padding: 15px 18px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.35; }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tbody tr { transition: background .25s; }
+.tbl tbody tr:hover { background: rgba(19, 54, 94, .045); }
+.tbl td.rowh { font-weight: 700; color: var(--ink); }
+.pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 16px; font-weight: 700; letter-spacing: .01em; white-space: nowrap; }
+.pill.r { background: var(--red-soft); color: var(--red); }
+.pill.y { background: var(--amber-soft); color: var(--amber); }
+.pill.g { background: var(--green-soft); color: var(--green); }
+.pill.n { background: var(--navy-soft); color: var(--navy); }
+.banner { background: var(--navy); color: #fff; border-radius: 16px; padding: 22px 32px; display: flex; align-items: center; gap: 28px; font-size: 22px; }
+.banner .tag { font: 600 14px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #9FC3EA; white-space: nowrap; }
+.note-line { font-size: 18px; color: var(--muted); display: flex; gap: 10px; align-items: baseline; }
+.note-line::before { content: 'Catatan'; font: 600 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--navy-2); background: var(--navy-soft); padding: 4px 8px; border-radius: 5px; }
+.ix { cursor: pointer; }
+
+/* ===========================================
+   SLIDE 1 — TITLE (gelap)
+   =========================================== */
+.s-title { background: radial-gradient(ellipse 90% 80% at 85% 20%, #1B4A7E 0%, transparent 60%), radial-gradient(ellipse 60% 70% at 0% 100%, #0F3B35 0%, transparent 65%), #0C1F36; color: #fff; }
+.s-title::before { background-image: radial-gradient(rgba(255, 255, 255, .13) 1.6px, transparent 1.8px); }
+.s-title .eyebrow { position: absolute; left: 120px; top: 130px; font: 600 18px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #8FB6E0; display: flex; align-items: center; gap: 14px; }
+.s-title .eyebrow i { width: 44px; height: 2px; background: var(--green); display: block; }
+.s-title h1 { position: absolute; left: 120px; top: 196px; width: 1250px; font-size: 104px; line-height: 1.02; font-weight: 800; letter-spacing: -.035em; }
+.s-title h1 span { display: block; color: #7FD3A8; font-weight: 700; font-size: 84px; margin-top: 10px; letter-spacing: -.03em; }
+.s-title .sub { position: absolute; left: 120px; top: 500px; width: 1000px; font-size: 32px; line-height: 1.4; color: rgba(255, 255, 255, .78); font-weight: 500; }
+.s-title .byline { position: absolute; left: 120px; bottom: 150px; display: flex; align-items: center; gap: 24px; }
+.avatar { width: 96px; height: 96px; border-radius: 50%; position: relative; overflow: hidden; background: linear-gradient(135deg, #2A6CB0, #1E8556); display: grid; place-items: center; font-size: 42px; font-weight: 800; color: #fff; border: 3px solid rgba(255, 255, 255, .25); flex: none; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+.byline .who { font-size: 28px; font-weight: 700; }
+.byline .meta { font-size: 21px; color: rgba(255, 255, 255, .65); margin-top: 6px; }
+/* Motif rute pengiriman */
+.route { position: absolute; right: 110px; top: 600px; overflow: visible; width: 760px; height: 300px; }
+.route .path { fill: none; stroke: rgba(255, 255, 255, .22); stroke-width: 3; stroke-dasharray: 2 12; stroke-linecap: round; }
+.route .path-on { fill: none; stroke: #7FD3A8; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1200; stroke-dashoffset: 1200; }
+.slide.visible .route .path-on { animation: draw 3.2s .6s var(--ease) forwards; }
+.route .cp { fill: #0C1F36; stroke: rgba(255, 255, 255, .5); stroke-width: 3; }
+.route .cp-end { fill: var(--green); stroke: #7FD3A8; stroke-width: 3; }
+.route text { fill: rgba(255, 255, 255, .78); font: 600 17px var(--f); }
+.route text.end { fill: #7FD3A8; font-weight: 800; }
+.route .pkg { offset-path: path('M20 250 C 160 250, 180 120, 320 140 S 520 260, 600 120 S 700 40, 740 50'); offset-distance: 0%; }
+.slide.visible .route .pkg { animation: travel 3.2s .6s var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes travel { to { offset-distance: 100%; } }
+
+/* ===========================================
+   SLIDE 2 — SITUASI
+   =========================================== */
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; height: 150px; }
+.fact { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 32px; display: flex; align-items: center; gap: 26px; position: relative; overflow: hidden; }
+.fact .num { font-size: 80px; font-weight: 800; letter-spacing: -.04em; color: var(--navy); line-height: 1; }
+.fact .lbl { font-size: 24px; color: var(--ink-2); font-weight: 600; line-height: 1.25; }
+.fact .bar { position: absolute; left: 0; bottom: 0; height: 6px; width: 100%; background: var(--navy-soft); }
+.fact .bar i { display: block; height: 100%; width: 0; background: var(--amber); transition: width 1.4s .5s var(--ease); }
+.slide.visible .fact .bar i { width: 20%; }
+.pains { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 28px; height: 340px; }
+.pain { padding: 26px 28px; border-top: 5px solid var(--navy); }
+.pain h4 { font-size: 26px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+.pain h4 .ic { width: 38px; height: 38px; border-radius: 10px; background: var(--navy-soft); display: grid; place-items: center; }
+.pain ul { list-style: none; }
+.pain li { font-size: 21px; line-height: 1.38; color: var(--ink-2); padding-left: 22px; position: relative; margin-bottom: 10px; }
+.pain li::before { content: ''; position: absolute; left: 0; top: 12px; width: 8px; height: 8px; border-radius: 2px; background: var(--red); transform: rotate(45deg); }
+.concl { margin-top: 28px; }
+.concl .items { display: flex; gap: 0; flex: 1; }
+.concl .items span { flex: 1; font-weight: 700; padding: 0 26px; border-left: 1px solid rgba(255, 255, 255, .2); display: flex; align-items: center; gap: 12px; }
+.concl .items span::before { content: '!'; width: 30px; height: 30px; border-radius: 50%; background: #F0B4AA; color: var(--navy); display: grid; place-items: center; font-weight: 800; font-size: 18px; flex: none; }
+
+/* ===========================================
+   SLIDE 3 — DIAGNOSIS
+   =========================================== */
+.roots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; height: 100%; }
+.root { display: flex; flex-direction: column; padding: 28px; transition: transform .35s var(--ease), box-shadow .35s; }
+.root:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(15, 28, 46, .1); }
+.root .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-content: flex-start; flex: 1; }
+.root .chips span { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 19.5px; color: var(--ink-2); line-height: 1.3; transition: all .3s; }
+.root:hover .chips span { border-color: var(--navy-2); background: var(--navy-soft); color: var(--navy); }
+.root .down { display: flex; align-items: center; gap: 14px; color: var(--muted); font: 600 15px var(--mono); letter-spacing: .1em; text-transform: uppercase; margin: 18px 0; }
+.root .down::before, .root .down::after { content: ''; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); }
+.root .rb { background: var(--navy); color: #fff; border-radius: 14px; padding: 24px 26px; min-height: 170px; display: flex; flex-direction: column; justify-content: center; }
+.root .rb .n { font: 600 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #9FC3EA; }
+.root .rb h3 { font-size: 29px; line-height: 1.22; font-weight: 750; margin-top: 10px; }
+
+/* ===========================================
+   SLIDE 4 — OPSI & REKOMENDASI
+   =========================================== */
+.ctx { display: flex; align-items: center; gap: 14px; font-size: 21px; color: var(--ink-2); }
+.ctx .pill { font-size: 18px; }
+.ctx .arrow { color: var(--muted); font-weight: 700; }
+.opt-wrap { display: grid; grid-template-columns: 1150px 1fr; gap: 44px; margin-top: 24px; }
+.opt { font-size: 19.5px; }
+.opt th, .opt td { padding: 11px 16px; }
+.opt th { font-size: 15px; vertical-align: bottom; }
+.opt th.h, .opt td.h { width: 293px; }
+.opt .colB { background: var(--green-soft); }
+.opt th.colB { border-radius: 14px 14px 0 0; color: var(--green); padding-top: 14px; }
+.opt tr:last-child td.colB { border-radius: 0 0 14px 14px; }
+.opt td.colB { font-weight: 700; color: #155C3C; box-shadow: inset 3px 0 0 var(--green), inset -3px 0 0 var(--green); }
+.opt th.colB { box-shadow: inset 3px 0 0 var(--green), inset -3px 0 0 var(--green), inset 0 3px 0 var(--green); }
+.opt tr:last-child td.colB { box-shadow: inset 3px 0 0 var(--green), inset -3px 0 0 var(--green), inset 0 -3px 0 var(--green); }
+.opt th .ot { display: block; font: 750 21px var(--f); color: var(--ink); text-transform: none; letter-spacing: -.01em; margin-top: 6px; }
+.opt th.colB .ot { color: var(--green); }
+.opt .bad { color: var(--red); font-weight: 600; }
+.opt [data-col] { transition: opacity .3s; }
+.opt.focus [data-col]:not(.on) { opacity: .35; }
+.pyr { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pyr .layer { border-radius: 12px; padding: 16px 22px; text-align: left; display: flex; flex-direction: column; justify-content: center; position: relative; }
+.pyr .l3 { width: 64%; height: 112px; border: 2px dashed #B8C2CF; background: #fff; }
+.pyr .l2 { width: 82%; height: 128px; background: var(--navy-soft); border: 2px solid #C8D6E8; }
+.pyr .l1 { width: 100%; height: 150px; background: var(--navy); color: #fff; }
+.pyr .k { font: 700 14px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.pyr .l1 .k { color: #9FE0BC; }
+.pyr .l2 .k { color: var(--navy-2); }
+.pyr .l3 .k { color: var(--muted); }
+.pyr .t { font-size: 19px; line-height: 1.32; margin-top: 6px; font-weight: 600; }
+.pyr .l3 .t, .pyr .l2 .t { color: var(--ink-2); }
+.pyr .lock { position: absolute; right: 18px; top: 16px; }
+.principle { margin-top: 22px; font-size: 21px; padding: 16px 26px; border-left: 5px solid var(--green); background: #fff; border-radius: 0 12px 12px 0; }
+.principle b { color: var(--green); }
+.syarat { margin-top: 16px; display: flex; align-items: center; gap: 14px; font-size: 18.5px; color: var(--ink-2); }
+.syarat .s { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 16px; }
+.syarat .s::before { content: '✓'; color: var(--green); font-weight: 800; }
+
+/* ===========================================
+   SLIDE 5 — MATRIKS PEMETAAN
+   =========================================== */
+.mx-wrap { display: grid; grid-template-columns: 1fr 250px; gap: 28px; }
+.mx { display: grid; grid-template-columns: 450px repeat(16, 1fr); font-size: 19px; }
+.mx > div { height: 52px; display: flex; align-items: center; border-bottom: 1px solid var(--line); transition: background .2s, color .2s, opacity .2s; }
+.mx .ch { justify-content: center; font: 600 15px var(--mono); color: var(--muted); border-bottom: 2px solid var(--ink); }
+.mx .rh { font-weight: 650; gap: 12px; padding-right: 12px; white-space: nowrap; overflow: hidden; }
+.mx .rh .no { font: 700 15px var(--mono); width: 30px; height: 30px; border-radius: 8px; background: var(--navy-soft); color: var(--navy); display: grid; place-items: center; flex: none; }
+.mx .c { justify-content: center; }
+.mx .c i { width: 26px; height: 26px; border-radius: 7px; display: block; transition: transform .2s; }
+.mx .c.on i { background: var(--navy); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 18px; background-position: center; background-repeat: no-repeat; transform: scale(0); }
+.slide.visible .mx .c.on i { animation: pop .4s var(--ease) forwards; animation-delay: calc(var(--k) * 22ms + 300ms); }
+@keyframes pop { to { transform: scale(1); } }
+.mx .c:not(.on) i { background: transparent; }
+.mx.hl > div.dim { opacity: .28; }
+.mx .hot { background: rgba(30, 133, 86, .1); }
+.mx .c.on.hot i { background-color: var(--green); }
+.mx-side { display: flex; flex-direction: column; gap: 18px; }
+.cover { background: var(--navy); color: #fff; border-radius: 18px; padding: 26px; text-align: center; }
+.cover .big { font-size: 74px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.cover .big small { font-size: 36px; color: #9FC3EA; }
+.cover .cap { font-size: 18px; margin-top: 10px; color: rgba(255, 255, 255, .8); line-height: 1.35; }
+.mx-hint { font-size: 16.5px; color: var(--muted); line-height: 1.4; padding: 0 6px; }
+.legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 28px; margin-top: 26px; }
+.legend div { font-size: 18px; color: var(--ink-2); display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 8px; transition: background .2s, opacity .2s; white-space: nowrap; }
+.legend div b { font: 700 15px var(--mono); color: var(--navy); width: 36px; }
+.legend.hl div.dim { opacity: .3; }
+.legend div.hot { background: var(--green-soft); }
+
+/* ===========================================
+   SLIDE 6 — ORGANISASI
+   =========================================== */
+.org-wrap { display: grid; grid-template-columns: 820px 1fr; gap: 56px; height: 100%; }
+.org { position: relative; height: 100%; }
+.org .node { position: absolute; border-radius: 14px; padding: 14px 20px; font-size: 19px; line-height: 1.3; }
+.org .node .r { font: 700 13.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.org .sc { left: 0; top: 0; width: 560px; background: var(--navy); color: #fff; }
+.org .sc .r { color: #9FC3EA; }
+.org .sc .mem { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.org .sc .mem span { background: rgba(255, 255, 255, .12); border-radius: 8px; padding: 5px 10px; font-size: 16.5px; }
+.org .sc .mem span.sp { background: #7FD3A8; color: #0C3322; font-weight: 700; }
+.org .pm { left: 140px; top: 250px; width: 280px; background: #fff; border: 2px solid var(--navy); font-weight: 700; text-align: center; font-size: 22px; }
+.org .po { left: 90px; top: 390px; width: 380px; background: #fff; border: 2px solid var(--navy-2); text-align: center; }
+.org .po b { font-size: 22px; }
+.org .dl { left: 0; top: 560px; width: 560px; background: #fff; border: 1px solid var(--line); }
+.org .dl .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.org .dl .row div { background: var(--paper); border-radius: 10px; padding: 12px 14px; font-weight: 650; text-align: center; }
+.org .dl .row .qa { background: var(--green-soft); color: #155C3C; outline: 2px solid var(--green); }
+.org .li { left: 600px; width: 220px; background: transparent; border: 2px dashed #B8C2CF; font-size: 17.5px; }
+.org .li .r { color: var(--muted); }
+.org .li1 { top: 234px; }
+.org .li2 { top: 392px; }
+.org svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.org svg.lines path { fill: none; stroke: #9AA6B4; stroke-width: 2; }
+.org svg.lines path.dash { stroke-dasharray: 5 6; }
+.raci { font-size: 20px; }
+.raci th, .raci td { padding: 22px 12px; text-align: center; }
+.raci th:first-child, .raci td:first-child { text-align: left; padding-left: 4px; }
+.raci td:first-child { font-weight: 650; width: 360px; }
+.raci .A { display: inline-grid; place-items: center; min-width: 54px; height: 38px; padding: 0 8px; border-radius: 9px; background: var(--navy); color: #fff; font-weight: 800; }
+.raci .R { display: inline-grid; place-items: center; min-width: 38px; height: 38px; border-radius: 9px; background: var(--navy-soft); color: var(--navy); font-weight: 700; }
+.raci .C, .raci .I { color: var(--muted); font-weight: 600; }
+.raci-key { margin-top: 18px; font-size: 16.5px; color: var(--muted); display: flex; gap: 22px; }
+.raci-key b { color: var(--navy); }
+.quote-mini { margin-top: 26px; font-size: 21px; color: var(--ink-2); padding: 18px 22px; background: #fff; border-radius: 12px; border: 1px solid var(--line); line-height: 1.4; }
+.quote-mini b { color: var(--navy); }
+
+/* ===========================================
+   SLIDE 7 — DELAY
+   =========================================== */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 300px 250px; gap: 22px 24px; }
+.step { padding: 24px 28px; position: relative; }
+.step .sn { font: 800 44px/1 var(--f); color: var(--navy-soft); position: absolute; right: 24px; top: 18px; -webkit-text-stroke: 1.5px #B7C7DB; color: transparent; }
+.step h4 { font-size: 25px; font-weight: 800; line-height: 1.2; max-width: 440px; }
+.step p { font-size: 20px; line-height: 1.4; color: var(--ink-2); margin-top: 10px; }
+.step .cause { margin-top: 12px; display: grid; grid-template-columns: 170px 1fr; gap: 7px 12px; font-size: 18.5px; line-height: 1.3; }
+.step .cause dt { font-weight: 700; color: var(--navy); }
+.step .cause dd { color: var(--ink-2); }
+.step.k1 { border-top: 5px solid var(--navy); }
+.step.k2 { border-top: 5px solid var(--navy-2); }
+.esc { display: flex; gap: 10px; margin-top: 14px; }
+.esc div { flex: 1; border-radius: 10px; padding: 10px 14px; font-size: 18px; line-height: 1.3; }
+.esc .e1 { background: var(--amber-soft); color: var(--amber); }
+.esc .e2 { background: var(--red-soft); color: var(--red); }
+.esc b { display: block; font-size: 22px; }
+.wip { display: flex; gap: 8px; margin-top: 16px; align-items: flex-end; }
+.wip span { width: 44px; border-radius: 6px; background: var(--navy-soft); }
+.wip span.f { background: var(--green); }
+
+/* ===========================================
+   SLIDE 8 — RISIKO
+   =========================================== */
+.risk { font-size: 19px; }
+.risk th, .risk td { padding: 13px 14px; }
+.risk td { line-height: 1.38; }
+.risk .strat { font: 700 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 3px 9px; border-radius: 6px; margin-right: 8px; }
+.strat.mi { background: var(--navy-soft); color: var(--navy); }
+.strat.av { background: var(--green-soft); color: var(--green); }
+.strat.es { background: var(--amber-soft); color: var(--amber); }
+.risk tr.top td { background: rgba(181, 72, 59, .05); }
+.risk tr.top td:first-child { box-shadow: inset 5px 0 0 var(--red); }
+.risk-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; }
+.ifnot { padding: 20px 26px; }
+.ifnot h4 { font-size: 21px; font-weight: 800; }
+.ifnot ol { list-style: none; display: flex; gap: 12px; margin-top: 12px; counter-reset: o; }
+.ifnot li { counter-increment: o; flex: 1; background: var(--paper); border-radius: 10px; padding: 10px 14px; font-size: 18.5px; font-weight: 600; line-height: 1.3; display: flex; gap: 10px; align-items: center; }
+.ifnot li::before { content: counter(o); font: 700 15px var(--mono); width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; flex: none; }
+.brooks { padding: 20px 26px; background: var(--amber-soft); border: none; }
+.brooks h4 { font-size: 21px; font-weight: 800; color: var(--amber); }
+.brooks p { font-size: 18.5px; line-height: 1.4; margin-top: 8px; color: #5A4204; }
+
+/* ===========================================
+   SLIDE 9 — STAKEHOLDER
+   =========================================== */
+.sh-wrap { display: grid; grid-template-columns: 700px 1fr; gap: 52px; }
+.pig { position: relative; padding: 0 0 46px 46px; }
+.pig .grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; height: 520px; }
+.pig .q { border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; transition: transform .3s var(--ease); }
+.pig .q:hover { transform: scale(1.025); }
+.pig .q .qt { font: 700 14px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.pig .q .qs { font-size: 15px; color: var(--muted); margin-top: -6px; }
+.pig .q .who { display: flex; flex-wrap: wrap; gap: 8px; }
+.pig .q .who span { background: #fff; border-radius: 9px; padding: 7px 12px; font-size: 18px; font-weight: 650; box-shadow: 0 1px 0 rgba(0, 0, 0, .05); }
+.pig .q1 { background: var(--navy); color: #fff; }
+.pig .q1 .qt { color: #9FE0BC; } .pig .q1 .qs { color: rgba(255, 255, 255, .6); }
+.pig .q1 .who span { color: var(--navy); }
+.pig .q2 { background: var(--navy-soft); } .pig .q2 .qt { color: var(--navy); }
+.pig .q3 { background: #EDEBE5; } .pig .q3 .qt { color: var(--ink-2); }
+.pig .q4 { background: #fff; border: 1px dashed #C9CDD3; } .pig .q4 .qt { color: var(--muted); }
+.pig .ax { position: absolute; font: 600 14px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pig .ax.y { left: 0; top: 260px; transform: translate(-40%, -50%) rotate(-90deg); white-space: nowrap; }
+.pig .ax.x { left: 46px; right: 0; bottom: 8px; text-align: center; }
+.comm { font-size: 18.5px; }
+.comm th, .comm td { padding: 12px 12px; }
+.comm td:first-child { font-weight: 750; white-space: nowrap; }
+.comm td.f { white-space: nowrap; }
+.now { margin-top: 22px; }
+
+/* ===========================================
+   SLIDE 10 — BASELINE
+   =========================================== */
+.flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; }
+.flow .fs { position: relative; background: #fff; border: 1px solid var(--line); padding: 28px 38px 22px 28px; height: 250px; margin-right: -1px; clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%, 24px 50%); }
+.flow .fs:first-child { clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 50%, calc(100% - 24px) 100%, 0 100%); border-radius: 14px 0 0 14px; }
+.flow .fs .n { font: 700 14px var(--mono); color: var(--navy-2); letter-spacing: .1em; }
+.flow .fs p { font-size: 23px; line-height: 1.3; font-weight: 650; margin-top: 10px; padding-left: 12px; }
+.flow .fs:first-child p { padding-left: 0; }
+.flow .fs.key { background: var(--navy); color: #fff; }
+.flow .fs.key .n { color: #9FE0BC; }
+.flow .fs { opacity: 0; transform: translateX(-16px); transition: opacity .5s var(--ease), transform .6s var(--ease); transition-delay: calc(var(--i) * 150ms + 250ms); }
+.slide.visible .flow .fs { opacity: 1; transform: none; }
+.bl-mid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 36px; }
+.prin { padding: 24px 28px; }
+.prin h4, .cap h4, .outs h4 { font: 700 14px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+.prin .pr { display: flex; flex-direction: column; gap: 12px; }
+.prin .pr div { font-size: 23px; font-weight: 600; display: flex; gap: 12px; align-items: center; }
+.prin .pr div::before { content: ''; width: 10px; height: 10px; background: var(--green); border-radius: 3px; flex: none; }
+.cap { padding: 24px 28px; }
+.capbar { height: 84px; border-radius: 12px; overflow: hidden; display: flex; background: repeating-linear-gradient(-45deg, #EEF1F5 0 10px, #F8F9FB 10px 20px); border: 1px solid var(--line); }
+.capbar .must { width: 0; background: var(--navy); color: #fff; display: flex; align-items: center; padding-left: 18px; font-weight: 700; font-size: 19px; white-space: nowrap; transition: width 1.3s .6s var(--ease); }
+.slide.visible .capbar .must { width: 60%; }
+.capbar .buf { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--muted); font-weight: 600; }
+.capscale { display: flex; justify-content: space-between; font: 600 14px var(--mono); color: var(--muted); margin-top: 8px; }
+.capscale span:nth-child(2) { margin-left: 48%; }
+.outs { margin-top: 36px; }
+.outs .og { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.outs .o { background: var(--green-soft); border-radius: 14px; padding: 26px 26px; font-size: 23px; font-weight: 700; color: #155C3C; display: flex; gap: 14px; align-items: center; }
+.outs .o span { font-weight: 500; color: #2E6B4D; }
+
+/* ===========================================
+   SLIDE 11 — CHANGE CONTROL
+   =========================================== */
+.cc-wrap { display: grid; grid-template-columns: 1010px 1fr; gap: 44px; height: 100%; }
+.cc { position: relative; }
+.cc .toggle { display: flex; align-items: center; gap: 14px; font-size: 20px; font-weight: 600; margin-bottom: 26px; }
+.cc .toggle .sw { display: flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+.cc .toggle .sw button { border: 0; background: transparent; font: 700 16px var(--f); padding: 7px 16px; border-radius: 999px; cursor: pointer; color: var(--muted); }
+.cc .toggle .sw button.on { background: var(--navy); color: #fff; }
+.cc .row { display: flex; align-items: stretch; gap: 0; }
+.cc .b { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 22px 22px; font-size: 21px; line-height: 1.3; font-weight: 600; transition: all .35s var(--ease); }
+.cc .b small { display: block; font-size: 16px; color: var(--muted); font-weight: 500; margin-top: 4px; }
+.cc .arr { width: 40px; display: grid; place-items: center; color: #9AA6B4; font-size: 24px; font-weight: 700; flex: none; }
+.cc .varr { height: 52px; display: grid; place-items: center; color: #9AA6B4; font-size: 24px; font-weight: 700; }
+.cc .r1 .b { flex: 1; }
+.cc .dec { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cc .dec .b { position: relative; padding-top: 40px; padding-bottom: 26px; }
+.cc .dec .b .cond { position: absolute; top: -14px; left: 16px; font: 700 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; background: var(--paper); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink-2); }
+.cc .dec .b b { font-size: 24px; }
+.cc .outc { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: center; }
+.cc .outc .or { font: 700 15px var(--mono); color: var(--muted); text-transform: uppercase; }
+.cc .b.lit { border-color: var(--green); background: var(--green-soft); color: #155C3C; box-shadow: 0 0 0 3px rgba(30, 133, 86, .15); }
+.cc .b.lit small { color: #2E6B4D; }
+.cc .b.off { opacity: .4; }
+.cc .comm-b { background: var(--navy); color: #fff; text-align: center; border: 0; }
+.rw { padding: 24px 28px; height: 100%; display: flex; flex-direction: column; }
+.rw h4 { font-size: 25px; font-weight: 800; }
+.sprints { display: flex; gap: 8px; margin: 18px 0 8px; }
+.sprints div { flex: 1; height: 104px; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; font: 600 14px var(--mono); text-align: center; line-height: 1.3; }
+.sprints .now { background: var(--navy); color: #fff; }
+.sprints .det { background: var(--navy-soft); color: var(--navy); border: 2px solid var(--navy-2); }
+.sprints .far { background: repeating-linear-gradient(-45deg, #EEF1F5 0 8px, #F8F9FB 8px 16px); color: var(--muted); border: 1px dashed #C9CDD3; }
+.sp-cap { display: flex; justify-content: space-between; font-size: 15.5px; color: var(--muted); margin-bottom: 14px; }
+.rw ul { list-style: none; display: flex; flex-direction: column; gap: 22px; margin-top: 8px; }
+.rw li { font-size: 21px; line-height: 1.38; color: var(--ink-2); padding-left: 20px; position: relative; }
+.rw li::before { content: ''; position: absolute; left: 0; top: 11px; width: 8px; height: 8px; border-radius: 2px; background: var(--navy-2); }
+.rw li b { color: var(--ink); }
+.rw li.fence::before { background: var(--red); }
+.rw .exc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rw .exc span { background: var(--amber-soft); color: var(--amber); border-radius: 7px; padding: 6px 12px; font-size: 18px; font-weight: 650; }
+
+/* ===========================================
+   SLIDE 12 — CADENCE
+   =========================================== */
+.cad { font-size: 23px; }
+.cad td { padding: 25px 18px; vertical-align: middle; }
+.cad td:first-child { font-weight: 750; box-shadow: inset 5px 0 0 var(--c, var(--navy-soft)); padding-left: 26px; }
+.cad tr.t1 { --c: #B7C7DB; } .cad tr.t2 { --c: var(--navy-2); } .cad tr.t3 { --c: var(--green); }
+.rhythm { display: flex; gap: 4px; align-items: center; }
+.rhythm i { width: 16px; height: 16px; border-radius: 3px; background: #E4E7EC; }
+.rhythm i.on { background: var(--navy); }
+.rhythm-cap { font: 600 12px var(--mono); color: var(--muted); margin-top: 5px; letter-spacing: .06em; }
+.cad-key { display: flex; gap: 26px; margin-top: 20px; font-size: 17px; color: var(--muted); align-items: center; }
+.cad-key span { display: flex; align-items: center; gap: 8px; }
+.cad-key span i { width: 18px; height: 6px; border-radius: 3px; display: block; }
+
+/* ===========================================
+   SLIDE 13 — MONITORING
+   =========================================== */
+.mon-wrap { display: grid; grid-template-columns: 1090px 1fr; gap: 44px; }
+.met { font-size: 21px; }
+.met td { padding: 26px 14px; vertical-align: middle; }
+.met td:first-child { font-weight: 750; }
+.met td.g, .met td.y, .met td.r { font-size: 17.5px; font-weight: 650; text-align: center; }
+.met td.g { background: rgba(30, 133, 86, .09); color: #155C3C; }
+.met td.y { background: rgba(142, 100, 6, .08); color: var(--amber); }
+.met td.r { background: rgba(181, 72, 59, .08); color: var(--red); }
+.met th.g { color: var(--green); text-align: center; } .met th.y { color: var(--amber); text-align: center; } .met th.r { color: var(--red); text-align: center; }
+.gng { padding: 24px 26px; }
+.gng .top { display: flex; justify-content: space-between; align-items: center; }
+.gng h4 { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.gng h4 small { display: block; font: 600 14px var(--mono); color: var(--muted); letter-spacing: .08em; margin-top: 4px; text-transform: uppercase; }
+.gng .verdict { font: 800 22px var(--mono); padding: 10px 18px; border-radius: 12px; background: var(--red-soft); color: var(--red); transition: all .4s var(--ease); letter-spacing: .04em; }
+.gng .verdict.go { background: var(--green); color: #fff; transform: scale(1.08); }
+.gng ul { list-style: none; margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.gng li { display: flex; gap: 14px; align-items: center; font-size: 20px; font-weight: 600; padding: 18px 16px; border-radius: 12px; background: var(--paper); cursor: pointer; transition: background .25s; line-height: 1.3; user-select: none; }
+.gng li .bx { width: 28px; height: 28px; border-radius: 8px; border: 2px solid #B8C2CF; flex: none; display: grid; place-items: center; transition: all .25s; }
+.gng li.ok { background: var(--green-soft); }
+.gng li.ok .bx { background: var(--green); border-color: var(--green); }
+.gng li.ok .bx::after { content: ''; width: 8px; height: 14px; border: solid #fff; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
+.gng .hint { font-size: 15px; color: var(--muted); margin-top: 12px; }
+
+/* ===========================================
+   SLIDE 14 — ROADMAP
+   =========================================== */
+.road { position: relative; height: 100%; }
+.road .axis { position: absolute; left: 0; right: 0; top: 46px; height: 6px; border-radius: 3px; background: var(--line); }
+.road .axis i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, var(--navy), var(--navy-2) 60%, var(--green)); transition: width 2s .4s var(--ease); }
+.slide.visible .road .axis i { width: 100%; }
+.road .ph { position: absolute; top: 0; bottom: 0; }
+.road .ph1 { left: 0; width: 540px; } .road .ph2 { left: 574px; width: 540px; } .road .ph3 { left: 1148px; width: 580px; }
+.road .wk { font: 700 16px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--navy-2); }
+.road .pin { position: absolute; top: 38px; left: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); border: 4px solid var(--navy); }
+.road .ph3 .pin { border-color: var(--green); }
+.road .box { position: absolute; top: 96px; left: 0; right: 0; bottom: 0; padding: 26px 28px; }
+.road .box h4 { font-size: 29px; font-weight: 800; line-height: 1.15; }
+.road .box h4 small { display: block; font: 600 15px var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+.road .items { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.road .items li { display: flex; gap: 14px; align-items: flex-start; font-size: 20.5px; line-height: 1.35; color: var(--ink-2); }
+.road .items li .u { font: 700 15px var(--mono); flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--navy); color: #fff; display: grid; place-items: center; }
+.road .items li .u.o { background: var(--navy-soft); color: var(--navy); }
+.road .items li b { color: var(--ink); }
+.road .ph3 .box { background: var(--navy); color: #fff; border: 0; }
+.road .ph3 .box h4 small { color: #9FC3EA; }
+.road .ph3 .items li { color: rgba(255, 255, 255, .85); }
+.road .ph3 .items li b { color: #fff; }
+.road .ph3 .items li .u { background: #7FD3A8; color: #0C3322; }
+.road .golive { position: absolute; left: 28px; right: 28px; bottom: 26px; border-radius: 12px; background: rgba(255, 255, 255, .1); padding: 14px 18px; font-size: 18px; display: flex; gap: 12px; align-items: center; }
+.road .golive::before { content: '⚑'; color: #7FD3A8; font-size: 24px; }
+
+/* ===========================================
+   SLIDE 15 — KEPUTUSAN
+   =========================================== */
+.dec-wrap { display: grid; grid-template-columns: 1fr 560px; gap: 56px; height: 100%; }
+.asks { list-style: none; display: flex; flex-direction: column; gap: 14px; counter-reset: a; }
+.asks li { counter-increment: a; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 28px 28px; font-size: 24px; line-height: 1.35; display: flex; gap: 22px; align-items: center; cursor: pointer; transition: all .3s var(--ease); user-select: none; }
+.asks li::before { content: counter(a); font: 800 20px var(--mono); width: 48px; height: 48px; border-radius: 12px; background: var(--navy-soft); color: var(--navy); display: grid; place-items: center; flex: none; transition: all .3s; }
+.asks li b { color: var(--navy); }
+.asks li:hover { border-color: var(--navy-2); transform: translateX(6px); }
+.asks li.ok { background: var(--green-soft); border-color: var(--green); }
+.asks li.ok::before { content: '✓'; background: var(--green); color: #fff; }
+.thanks { background: radial-gradient(ellipse 80% 70% at 100% 0%, #1B4A7E 0%, transparent 60%), #0C1F36; border-radius: 22px; color: #fff; padding: 48px 44px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.thanks .k { font: 600 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #9FC3EA; }
+.thanks .big { font-size: 66px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+.thanks .big span { color: #7FD3A8; display: block; font-size: 40px; font-weight: 700; margin-top: 16px; letter-spacing: -.01em; }
+.thanks .byl { display: flex; gap: 18px; align-items: center; font-size: 21px; }
+.thanks .byl .avatar { width: 66px; height: 66px; font-size: 28px; }
+.thanks .byl small { display: block; color: rgba(255, 255, 255, .6); font-size: 17px; margin-top: 3px; }
+.ask-hint { font-size: 16px; color: var(--muted); margin-top: 16px; }
+
+/* ===========================================
+   BACKUP SLIDES
+   =========================================== */
+.assume { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.assume .a { padding: 30px 34px; display: flex; gap: 24px; min-height: 290px; }
+.assume .a .n { font: 800 60px/1 var(--f); color: transparent; -webkit-text-stroke: 1.5px #9FB3CC; flex: none; }
+.assume .a p { font-size: 26px; line-height: 1.42; color: var(--ink-2); }
+.assume .a p b { color: var(--ink); }
+.msc { font-size: 22px; }
+.msc td { padding: 30px 20px; vertical-align: middle; }
+.msc td:first-child { width: 230px; }
+.msc .items { display: flex; flex-wrap: wrap; gap: 10px; }
+.msc .items span { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-size: 19.5px; }
+.msc tr.must .items span { border-color: var(--navy-2); background: var(--navy-soft); color: var(--navy); font-weight: 650; }
+.illus { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; font-size: 19px; color: var(--amber); background: var(--amber-soft); padding: 10px 18px; border-radius: 10px; font-weight: 600; }
+.raci.full td:first-child { width: 420px; }
+.raci.full td, .raci.full th { padding: 12px 10px; }
+.raci .new td { background: rgba(31, 83, 144, .03); }
+.dash { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; }
+.dash .k { padding: 24px 24px; border-top: 6px solid var(--g); }
+.dash .k .d { font: 700 14px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.dash .k .v { font-size: 25px; font-weight: 800; margin-top: 8px; }
+.dash .k .s { margin-top: 10px; }
+.dash-2 { display: grid; grid-template-columns: 1fr 640px; gap: 24px; margin-top: 22px; }
+.burn { padding: 22px 26px; }
+.burn h4, .top3 h4 { font-size: 21px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+.burn svg { width: 100%; height: 420px; margin-top: 8px; }
+.burn .plan { fill: none; stroke: #B8C2CF; stroke-width: 3; stroke-dasharray: 8 8; }
+.burn .act { fill: none; stroke: var(--navy); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1400; stroke-dashoffset: 1400; }
+.slide.visible .burn .act { animation: draw 2s .5s var(--ease) forwards; }
+.burn .scope { stroke: var(--green); stroke-width: 3; }
+.burn text { font: 600 14px var(--mono); fill: var(--muted); }
+.top3 { padding: 22px 26px; }
+.top3 ol { list-style: none; margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.top3 li { display: flex; gap: 14px; align-items: center; font-size: 19.5px; font-weight: 600; background: var(--paper); border-radius: 12px; padding: 14px 16px; }
+.contoh { font: 700 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; background: var(--amber-soft); color: var(--amber); padding: 4px 10px; border-radius: 6px; }
+
+/* ===========================================
+   PRESENTER CHROME (di luar stage)
+   =========================================== */
+.notes-panel { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 140%); width: min(960px, calc(100vw - 32px)); background: rgba(10, 20, 33, .96); color: #E8EEF5; border-radius: 16px; padding: 18px 22px; z-index: 2000; font: 15px/1.5 var(--f); box-shadow: 0 20px 60px rgba(0, 0, 0, .4); transition: transform .45s var(--ease); backdrop-filter: blur(6px); }
+.notes-panel.open { transform: translate(-50%, 0); }
+.notes-panel .np-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; font: 600 12.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8FB6E0; }
+.notes-panel .np-time { display: flex; gap: 14px; align-items: center; }
+.notes-panel .np-time .t { color: #fff; font-size: 15px; }
+.notes-panel .np-time .over { color: #F0B4AA; }
+.notes-panel .np-body { margin-top: 10px; font-size: 16px; max-height: 30vh; overflow: auto; }
+.notes-panel .np-body .none { color: #8B97A6; font-style: italic; }
+.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(10, 20, 33, .88); color: #DDE6F0; font: 500 13.5px var(--f); padding: 10px 18px; border-radius: 999px; z-index: 2000; transition: opacity .6s; pointer-events: none; white-space: nowrap; }
+.toast kbd { font: 600 12px var(--mono); background: rgba(255, 255, 255, .14); padding: 2px 7px; border-radius: 5px; margin: 0 2px; }
+.toast.hide { opacity: 0; }
+/* Edit mode (tekan E) */
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; border: 0; border-radius: 10px; padding: 8px 12px; background: rgba(10, 20, 33, .9); color: #fff; font: 600 13px var(--f); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--green); }
+body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31, 83, 144, .45); outline-offset: 4px; }
+
+/* ===========================================
+   PRINT — satu slide per halaman landscape
+   =========================================== */
+@media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .slide { transform: none !important; transition: none !important; }
+    .rv, .flow .fs { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .mx .c.on i { transform: scale(1) !important; animation: none !important; }
+    .route .path-on, .burn .act { stroke-dashoffset: 0 !important; animation: none !important; }
+    .route .pkg { offset-distance: 100% !important; animation: none !important; }
+    .fact .bar i { width: 20% !important; }
+    .capbar .must { width: 60% !important; }
+    .road .axis i { width: 100% !important; }
+    .chrome-print { display: flex !important; }
+    #chrome, .notes-panel, .toast, .edit-hotzone, .edit-toggle { display: none !important; }
+}
+.chrome-print { display: none; position: absolute; left: 96px; right: 96px; bottom: 38px; justify-content: space-between; font-size: 16px; color: var(--muted); }
+.chrome-print .pg { font: 600 17px var(--mono); color: var(--navy); }
+</style>
+</head>
+<body>
+
+<div class="edit-hotzone" aria-hidden="true"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">✎ Edit</button>
+
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage" aria-live="polite">
+
+<!-- ===========================================
+     SLIDE 1 — TITLE
+     =========================================== -->
+<section class="slide s-title" data-min="0.5" data-label="1">
+    <div class="eyebrow rv" style="--d:0"><i></i>ShopEZ · Project Recovery Plan</div>
+    <h1 class="rv" style="--d:1">Smart Order Tracking <span>— Project Recovery Plan</span></h1>
+    <p class="sub rv" style="--d:2">Mengambil kendali, merapikan rencana, dan memastikan launch sesuai campaign</p>
+    <div class="byline rv" style="--d:3">
+        <div class="avatar"><span>R</span><img src="photo.jpg" alt="Ridla" onerror="this.remove()"></div>
+        <div><div class="who">Ridla</div><div class="meta">Take Home Test Project Manager 2026 · ShopEZ</div></div>
+    </div>
+    <svg class="route" viewBox="0 0 760 300" aria-hidden="true">
+        <path class="path" d="M20 250 C 160 250, 180 120, 320 140 S 520 260, 600 120 S 700 40, 740 50"/>
+        <path class="path-on" d="M20 250 C 160 250, 180 120, 320 140 S 520 260, 600 120 S 700 40, 740 50"/>
+        <circle class="cp" cx="20" cy="250" r="9"/><text x="0" y="290">Ambil kendali</text>
+        <circle class="cp" cx="320" cy="140" r="9"/><text x="275" y="110">Re-plan</text>
+        <circle class="cp" cx="600" cy="120" r="9"/><text x="618" y="150">Jalankan</text>
+        <circle class="cp-end" cx="740" cy="50" r="12"/><text class="end" x="740" y="18" text-anchor="end">Launch · campaign</text>
+        <g class="pkg"><rect x="-13" y="-13" width="26" height="26" rx="6" fill="#7FD3A8"/><path d="M-13 -2 h26" stroke="#0C3322" stroke-width="2.5"/></g>
+    </svg>
+    <aside class="notes">Buka dengan satu kalimat: "Saya akan menunjukkan kondisi project, akar masalahnya, rekomendasi saya, dan rencana 30 hari pertama."</aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 2 — SITUASI & PAIN POINTS
+     =========================================== -->
+<section class="slide" data-min="2" data-label="2">
+    <header class="hd"><div class="kick rv"><b>02</b>Situasi &amp; pain points</div>
+        <h2 class="rv" style="--d:1">Setelah 4 minggu, project berjalan tanpa arah yang disepakati</h2></header>
+    <div class="bd">
+        <div class="facts">
+            <div class="fact rv" style="--d:2"><div class="num">±<span data-count="4">4</span></div><div class="lbl">minggu<br>berjalan</div></div>
+            <div class="fact rv" style="--d:3"><div class="num">±<span data-count="20">20</span>%</div><div class="lbl">progress</div><div class="bar"><i></i></div></div>
+            <div class="fact rv" style="--d:4"><div class="num">±<span data-count="3">3</span></div><div class="lbl">bulan ke<br>campaign</div></div>
+        </div>
+        <div class="pains">
+            <div class="pain card rv" style="--d:5"><h4><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13365E" stroke-width="2.2" stroke-linecap="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></span>Engineering</h4>
+                <ul><li>Requirement belum jelas &amp; sering berubah</li><li>Dependency API logistic partner belum stabil</li><li>Beberapa task sudah delay</li></ul></div>
+            <div class="pain card rv" style="--d:6"><h4><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13365E" stroke-width="2.2" stroke-linecap="round"><path d="M9 11l3 3 8-8M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></span>QA</h4>
+                <ul><li>Tidak dilibatkan sejak awal</li><li>Waktu testing berisiko sangat mepet</li></ul></div>
+            <div class="pain card rv" style="--d:7"><h4><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13365E" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span>Business</h4>
+                <ul><li>Ingin launch sesuai campaign</li><li>Terus menambah request baru</li><li>Prioritas belum disepakati</li></ul></div>
+            <div class="pain card rv" style="--d:8"><h4><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#13365E" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>Stakeholder</h4>
+                <ul><li>CEO aware &amp; ekspektasi tinggi</li><li>Marketing menyiapkan campaign dengan asumsi launch tepat waktu</li></ul></div>
+        </div>
+        <div class="banner concl rv" style="--d:9"><span class="tag">Kesimpulan</span>
+            <div class="items"><span>Timeline tidak realistis jika semua scope dipertahankan</span><span>Risiko keterlambatan tinggi</span><span>Alignment antar tim lemah</span></div></div>
+    </div>
+    <aside class="notes">Jangan baca semua poin; tekankan bahwa masalah datang dari semua pihak, bukan satu tim.</aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 3 — DIAGNOSIS
+     =========================================== -->
+<section class="slide" data-min="1.5" data-label="3">
+    <header class="hd"><div class="kick rv"><b>03</b>Diagnosis</div>
+        <h2 class="rv" style="--d:1">Gejala yang banyak bermuara ke tiga akar masalah</h2></header>
+    <div class="bd">
+        <div class="roots">
+            <div class="root card rv" style="--d:2"><span class="lbl-s">Gejala</span>
+                <div class="chips"><span>Scope berubah</span><span>Request terus bertambah</span><span>Prioritas tidak disepakati</span><span>Requirement tidak jelas</span><span>Marketing bekerja dengan asumsi</span></div>
+                <div class="down">bermuara ke</div>
+                <div class="rb"><span class="n">Akar masalah 1</span><h3>Tidak ada pemegang keputusan &amp; prioritas yang jelas</h3></div></div>
+            <div class="root card rv" style="--d:3"><span class="lbl-s">Gejala</span>
+                <div class="chips"><span>Timeline tidak terstruktur</span><span>Progress 20% tidak bisa diverifikasi — “20% dari apa?”</span><span>Task delay tak terdeteksi</span><span>Timeline tidak realistis</span></div>
+                <div class="down">bermuara ke</div>
+                <div class="rb"><span class="n">Akar masalah 2</span><h3>Tidak ada baseline &amp; kendali</h3></div></div>
+            <div class="root card rv" style="--d:4"><span class="lbl-s">Gejala</span>
+                <div class="chips"><span>QA tidak dilibatkan</span><span>Testing berisiko terpangkas</span><span>API partner belum stabil menghambat development</span></div>
+                <div class="down">bermuara ke</div>
+                <div class="rb"><span class="n">Akar masalah 3</span><h3>QA &amp; dependency eksternal terlambat ditangani</h3></div></div>
+        </div>
+    </div>
+    <aside class="notes">Kalimat kunci: "Kalau hanya mengobati gejala, masalah akan muncul lagi. Usulan saya menyasar ketiga akar ini."</aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 4 — OPSI & REKOMENDASI
+     =========================================== -->
+<section class="slide" data-min="3" data-label="4">
+    <header class="hd"><div class="kick rv"><b>04</b>Opsi &amp; rekomendasi</div>
+        <h2 class="rv" style="--d:1">Full scope tidak realistis di tanggal campaign — rekomendasi: launch MVP tepat waktu</h2></header>
+    <div class="bd t2">
+        <div class="ctx rv" style="--d:2"><span class="pill n">Tanggal terkunci oleh campaign</span><span class="pill y">Progress ±20%</span><span class="pill r">Scope terus bertambah</span><span class="arrow">→</span>salah satu dari <b>scope, waktu, atau kapasitas</b> harus dilepas.</div>
+        <div class="opt-wrap">
+            <table class="tbl opt ix rv" style="--d:3" id="optTable">
+                <thead><tr><th></th>
+                    <th class="h" data-col="A">Opsi A<span class="ot">Full scope, tanggal tetap</span></th>
+                    <th class="h colB" data-col="B">Opsi B ✅ Rekomendasi<span class="ot">MVP tepat waktu</span></th>
+                    <th class="h" data-col="C">Opsi C<span class="ot">Full scope, geser tanggal</span></th></tr></thead>
+                <tbody>
+                    <tr><td class="rowh">Scope saat launch</td><td data-col="A">Semua fitur</td><td class="colB" data-col="B">Status detail + notifikasi</td><td data-col="C">Semua fitur</td></tr>
+                    <tr><td class="rowh">Tanggal launch</td><td data-col="A">Sesuai campaign</td><td class="colB" data-col="B">Sesuai campaign</td><td data-col="C" class="bad">Mundur</td></tr>
+                    <tr><td class="rowh">Risiko delay</td><td data-col="A" class="bad">Sangat tinggi</td><td class="colB" data-col="B">Terkendali</td><td data-col="C">Rendah</td></tr>
+                    <tr><td class="rowh">Kualitas/testing</td><td data-col="A" class="bad">Testing terpangkas</td><td class="colB" data-col="B">Testing cukup</td><td data-col="C">Testing cukup</td></tr>
+                    <tr><td class="rowh">Dampak ke campaign</td><td data-col="A" class="bad">Bisa gagal di hari H</td><td class="colB" data-col="B">Pesan campaign disesuaikan</td><td data-col="C">Campaign dijadwal ulang</td></tr>
+                    <tr><td class="rowh">Biaya tambahan</td><td data-col="A">Lembur / tambah orang</td><td class="colB" data-col="B">Minimal</td><td data-col="C">Biaya tim lebih lama</td></tr>
+                </tbody>
+            </table>
+            <div class="pyr rv" style="--d:5">
+                <div class="layer l3"><span class="k">Could · fase 2</span><span class="t">Request tambahan dari Business</span></div>
+                <div class="layer l2"><span class="k">Should · buffer</span><span class="t">Estimasi pengiriman lebih akurat (paling bergantung pada API partner)</span></div>
+                <div class="layer l1"><span class="k">Must = MVP · terkunci</span><span class="t">Status pesanan detail + notifikasi perubahan status</span>
+                    <svg class="lock" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#9FE0BC" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+            </div>
+        </div>
+        <div class="principle rv" style="--d:6"><b>Tanggal dikunci → scope jadi variabel.</b> MVP adalah lantai scope yang terkunci; Should/Could adalah buffer yang bisa dilepas tanpa menggeser launch.</div>
+        <div class="syarat rv" style="--d:7"><span class="lbl-s">Syarat</span><span class="s">PO &amp; sponsor menyetujui isi MVP</span><span class="s">Must ≤ ±60% kapasitas</span><span class="s">Materi campaign hanya menjanjikan fitur MVP</span></div>
+    </div>
+    <aside class="notes">Tabel kualitatif karena case tidak memberi data effort; angka pasti dari re-estimasi di minggu 2. Pembagian Must/Should/Could adalah usulan awal, final di workshop MoSCoW. Jika ditanya: istilah yang lebih presisi adalah Minimum Marketable Release, karena tujuannya launch campaign, bukan validasi hipotesis ala Lean Startup.</aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 5 — 8 USULAN & PEMETAAN (interaktif)
+     =========================================== -->
+<section class="slide" data-min="1.5" data-label="5">
+    <header class="hd"><div class="kick rv"><b>05</b>8 usulan perbaikan</div>
+        <h2 class="rv" style="--d:1">Delapan usulan, diurutkan sesuai prioritas, menutup seluruh 16 problem</h2></header>
+    <div class="bd">
+        <div class="mx-wrap">
+            <div class="mx ix rv" id="matrix" style="--d:2"></div>
+            <div class="mx-side rv" style="--d:3">
+                <div class="cover"><div class="big">16<small>/16</small></div><div class="cap">problem tertutup oleh minimal satu usulan</div></div>
+                <div class="mx-hint">Arahkan kursor ke usulan atau kode problem untuk melihat pemetaannya.</div>
+            </div>
+        </div>
+        <div class="legend ix rv" id="legend" style="--d:4"></div>
+    </div>
+    <aside class="notes">Tunjukkan bahwa tidak ada problem yang tertinggal.</aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 6 — USULAN 1: ORGANISASI
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="6">
+    <header class="hd"><div class="kick rv"><b>06</b>Usulan 1 · Organisasi project</div>
+        <h2 class="rv" style="--d:1">Satu sponsor, satu Product Owner, dan QA di tim inti</h2></header>
+    <div class="bd">
+        <div class="org-wrap">
+            <div class="org rv" style="--d:2">
+                <svg class="lines" aria-hidden="true">
+                    <path d="M280 164 V250"/><path d="M280 310 V390"/><path d="M280 500 V560"/>
+                    <path class="dash" d="M420 280 H600"/><path class="dash" d="M470 445 H600"/>
+                </svg>
+                <div class="node sc"><span class="r">Steering Committee</span>
+                    <div class="mem"><span class="sp">Sponsor · pimpinan Business pemilik campaign</span><span>CEO · key stakeholder</span><span>Head of Engineering</span><span>Head of Marketing</span></div></div>
+                <div class="node pm">Project Manager</div>
+                <div class="node po"><span class="r" style="color:var(--navy-2)">Product Owner (Business)</span><b>Satu-satunya pemutus prioritas</b></div>
+                <div class="node dl"><span class="r" style="color:var(--muted)">Tim delivery</span>
+                    <div class="row"><div>Tech Lead + Engineers</div><div class="qa">QA Lead + QA</div></div></div>
+                <div class="node li li1"><span class="r">Liaison</span>Marketing<br>(PIC campaign)</div>
+                <div class="node li li2"><span class="r">Liaison · eksternal</span>PIC Logistic Partner</div>
+            </div>
+            <div class="rv" style="--d:3">
+                <table class="tbl raci">
+                    <thead><tr><th>Keputusan kunci</th><th>Sponsor</th><th>PO</th><th>PM</th><th>Tech Lead</th><th>QA Lead</th></tr></thead>
+                    <tbody>
+                        <tr><td>Prioritas &amp; isi MVP</td><td><span class="C">C</span></td><td><span class="A">A</span></td><td><span class="R">R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td></tr>
+                        <tr><td>Change request yang mengubah MVP/tanggal</td><td><span class="A">A</span></td><td><span class="R">R</span></td><td><span class="R">R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td></tr>
+                        <tr><td>Rencana &amp; schedule</td><td><span class="I">I</span></td><td><span class="C">C</span></td><td><span class="A">A/R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td></tr>
+                        <tr><td>Go/No-go launch</td><td><span class="A">A</span></td><td><span class="R">R</span></td><td><span class="R">R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td></tr>
+                    </tbody>
+                </table>
+                <div class="raci-key"><span><b>R</b> Responsible</span><span><b>A</b> Accountable</span><span><b>C</b> Consulted</span><span><b>I</b> Informed</span></div>
+                <div class="quote-mini">“Siapa yang harus didengar” jadi jelas: <b>prioritas dari PO</b>, <b>keputusan trade-off besar dari sponsor</b>.</div>
+            </div>
+        </div>
+    </div>
+    <aside class="notes">"Siapa yang harus didengar" jadi jelas: prioritas dari PO, keputusan trade-off besar dari sponsor.</aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 7 — USULAN 2: DELAY
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="7">
+    <header class="hd"><div class="kick rv"><b>07</b>Usulan 2 · Penanganan task yang sudah delay</div>
+        <h2 class="rv" style="--d:1">Pilah dulu, lalu buka blokirnya — jangan kejar semua delay</h2></header>
+    <div class="bd">
+        <div class="steps">
+            <div class="step card k1 rv" style="--d:2"><span class="sn">01</span><h4>Delay triage minggu 1</h4>
+                <p>1–2 jam, PM + Tech Lead + QA: kelompokkan per penyebab.</p></div>
+            <div class="step card k1 rv" style="--d:3"><span class="sn">02</span><h4>Tangani per penyebab</h4>
+                <dl class="cause"><dt>Requirement</dt><dd>keputusan PO ≤ 2 hari</dd><dt>API partner</dt><dd>lanjut dengan mock/stub</dd><dt>Kapasitas</dt><dd>re-assign / swarming</dd><dt>Teknis</dt><dd>spike maksimal 2 hari</dd></dl></div>
+            <div class="step card k1 rv" style="--d:4"><span class="sn">03</span><h4>Cek terhadap MVP</h4>
+                <p>Bukan Must → tunda.</p></div>
+            <div class="step card k2 rv" style="--d:5"><span class="sn">04</span><h4>Fokus critical path</h4>
+                <p>Delay yang masih punya float tidak dikejar sekarang.</p></div>
+            <div class="step card k2 rv" style="--d:6"><span class="sn">05</span><h4>Stop starting, start finishing</h4>
+                <p>Batasi WIP.</p>
+                <div class="wip" aria-hidden="true"><span class="f" style="height:56px"></span><span class="f" style="height:56px"></span><span style="height:56px"></span><span style="height:56px;opacity:.35"></span><span style="height:56px;opacity:.15"></span></div></div>
+            <div class="step card k2 rv" style="--d:7"><span class="sn">06</span><h4>Eskalasi blocker berjenjang</h4>
+                <div class="esc"><div class="e1"><b>&gt; 1 hari</b>→ PM</div><div class="e2"><b>&gt; 3 hari</b>→ sponsor</div></div></div>
+        </div>
+        <div class="banner rv" style="--d:8;margin-top:24px"><span class="tag">Output</span>Daftar delay ter-triase → masukan re-estimasi baseline</div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 8 — USULAN 3: RISIKO
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="8">
+    <header class="hd"><div class="kick rv"><b>08</b>Usulan 3 · Risiko &amp; respons</div>
+        <h2 class="rv" style="--d:1">Risiko terbesar ada di API partner — isolasi, jangan ditunggu</h2></header>
+    <div class="bd">
+        <table class="tbl risk rv" style="--d:2">
+            <thead><tr><th style="width:330px">Risiko (top 5)</th><th style="width:120px">Prob.</th><th style="width:120px">Dampak</th><th>Respons</th><th style="width:190px">Owner</th></tr></thead>
+            <tbody>
+                <tr class="top"><td class="rowh">API logistic partner tidak stabil</td><td><span class="pill r">Tinggi</span></td><td><span class="pill r">Tinggi</span></td><td><span class="strat mi">Mitigate</span>Kontrak API sejak awal, mock/stub, contract testing, fallback (status internal, ETA berbasis rule), eskalasi SLA</td><td>Tech Lead</td></tr>
+                <tr><td class="rowh">Scope terus bertambah</td><td><span class="pill r">Tinggi</span></td><td><span class="pill r">Tinggi</span></td><td><span class="strat av">Avoid</span>Change control, backlog fase 2</td><td>PO / PM</td></tr>
+                <tr><td class="rowh">Waktu testing terpangkas</td><td><span class="pill y">Sedang</span></td><td><span class="pill r">Tinggi</span></td><td><span class="strat mi">Mitigate</span>QA shift-left, durasi testing dikunci, regression automation</td><td>QA Lead</td></tr>
+                <tr><td class="rowh">Campaign menjanjikan fitur di luar MVP</td><td><span class="pill y">Sedang</span></td><td><span class="pill r">Tinggi</span></td><td><span class="strat av">Avoid</span>Materi campaign dikunci ke MVP</td><td>PM + Marketing</td></tr>
+                <tr><td class="rowh">MVP tidak muat di timeline</td><td><span class="pill y">Sedang</span></td><td><span class="pill r">Tinggi</span></td><td><span class="strat es">Escalate</span>Opsi ke sponsor</td><td>PM / Sponsor</td></tr>
+            </tbody>
+        </table>
+        <div class="risk-bottom">
+            <div class="ifnot card rv" style="--d:3"><h4>Jika MVP tidak muat</h4>
+                <ol><li>Perkecil MVP</li><li>Tambah orang secara selektif</li><li>Geser tanggal + selaraskan Marketing</li></ol></div>
+            <div class="brooks card rv" style="--d:4"><h4>Catatan tambah orang — Brooks's Law</h4>
+                <p>Menambah orang ke project yang terlambat bisa memperlambat. Hanya untuk pekerjaan yang bisa diparalelkan dan cepat di-onboard (mis. QA automation, integrasi mock).</p></div>
+        </div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 9 — USULAN 4: STAKEHOLDER
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="9">
+    <header class="hd"><div class="kick rv"><b>09</b>Usulan 4 · Stakeholder engagement</div>
+        <h2 class="rv" style="--d:1">Marketing dan CEO dikelola paling dekat — ekspektasi diselaraskan ke MVP</h2></header>
+    <div class="bd t2">
+        <div class="sh-wrap">
+            <div class="pig rv" style="--d:2">
+                <div class="grid">
+                    <div class="q q2"><span class="qt">Keep satisfied</span><span class="qs">Power tinggi · interest rendah</span><div class="who"><span>Logistic partner</span></div><span class="qs" style="margin-top:0">pengaruh besar ke delivery</span></div>
+                    <div class="q q1"><span class="qt">Manage closely</span><span class="qs">Power tinggi · interest tinggi</span><div class="who"><span>Sponsor</span><span>CEO</span><span>Marketing</span></div></div>
+                    <div class="q q4"><span class="qt">Monitor</span><span class="qs">Power rendah · interest rendah</span><div class="who"><span>Customer Service</span><span>Operasional</span></div><span class="qs" style="margin-top:0">tim lain terdampak</span></div>
+                    <div class="q q3"><span class="qt">Keep informed</span><span class="qs">Power rendah · interest tinggi</span><div class="who"><span>Engineering</span><span>QA</span></div></div>
+                </div>
+                <span class="ax y">Power →</span><span class="ax x">Interest →</span>
+            </div>
+            <div class="rv" style="--d:3">
+                <table class="tbl comm">
+                    <thead><tr><th>Stakeholder</th><th>Apa</th><th>Frekuensi</th><th>Kanal</th></tr></thead>
+                    <tbody>
+                        <tr><td>CEO</td><td>Ringkasan eksekutif (status RAG, keputusan, risiko top 3)</td><td class="f">2 mingguan</td><td>Steering / 1 halaman</td></tr>
+                        <tr><td>Sponsor</td><td>Status, keputusan &amp; eskalasi</td><td class="f">Mingguan + steering</td><td>Meeting</td></tr>
+                        <tr><td>Marketing</td><td>Isi MVP final, tanggal kunci materi campaign, status launch</td><td class="f">Mingguan</td><td>Cross-team sync</td></tr>
+                        <tr><td>Logistic partner</td><td>Stabilitas API, SLA, isu integrasi</td><td class="f">Mingguan</td><td>Partner sync</td></tr>
+                        <tr><td>Engineering &amp; QA</td><td>Prioritas, perubahan, blocker</td><td class="f">Harian / per sprint</td><td>Stand-up, sprint review</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="banner now rv" style="--d:4"><span class="tag">Tindakan segera</span><span>Heads-up minggu 1 ke sponsor, CEO, Marketing bahwa re-plan berjalan; Marketing menahan detail fitur di materi campaign sampai MVP disepakati.</span></div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 10 — USULAN 5: BASELINE
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="10">
+    <header class="hd"><div class="kick rv"><b>10</b>Usulan 5 · Baseline</div>
+        <h2 class="rv" style="--d:1">Sepakati prioritas dulu, baru baseline dikunci</h2></header>
+    <div class="bd">
+        <div class="flow">
+            <div class="fs" style="--i:0"><span class="n">01</span><p>Workshop MoSCoW (PO + Business)</p></div>
+            <div class="fs key" style="--i:1"><span class="n">02</span><p>Isi MVP disepakati</p></div>
+            <div class="fs" style="--i:2"><span class="n">03</span><p>Re-estimasi bersama Engineering &amp; QA</p></div>
+            <div class="fs" style="--i:3"><span class="n">04</span><p>Schedule baseline (durasi testing/UAT dikunci)</p></div>
+            <div class="fs" style="--i:4"><span class="n">05</span><p>Cost baseline (effort/ man-days)</p></div>
+            <div class="fs key" style="--i:5"><span class="n">06</span><p>Disetujui di steering pertama</p></div>
+        </div>
+        <div class="bl-mid">
+            <div class="prin card rv" style="--d:4"><h4>Prinsip</h4>
+                <div class="pr"><div>Tanggal terkunci, scope variabel</div><div>MVP = lantai scope</div><div>Must ≤ ±60% kapasitas</div></div></div>
+            <div class="cap card rv" style="--d:5"><h4>Kapasitas tim</h4>
+                <div class="capbar"><div class="must">Must ≤ ±60%</div><div class="buf">buffer</div></div>
+                <div class="capscale"><span>0%</span><span>±60%</span><span>100%</span></div></div>
+        </div>
+        <div class="outs rv" style="--d:6"><h4>Output</h4>
+            <div class="og"><div class="o">Scope baseline <span>(level fitur)</span></div><div class="o">Schedule baseline <span>dengan milestone</span></div><div class="o">Cost baseline <span>(effort)</span></div></div></div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 11 — USULAN 6: CHANGE CONTROL (interaktif)
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="11">
+    <header class="hd"><div class="kick rv"><b>11</b>Usulan 6 · Change control &amp; refinement</div>
+        <h2 class="rv" style="--d:1">Baseline dijaga change control, detail disiapkan rolling wave</h2></header>
+    <div class="bd">
+        <div class="cc-wrap">
+            <div class="cc rv" style="--d:2">
+                <div class="toggle ix">Request mengubah MVP/tanggal?
+                    <div class="sw" id="ccSw"><button data-v="no" class="on">Tidak</button><button data-v="yes">Ya</button></div></div>
+                <div class="row r1"><div class="b">Request masuk</div><div class="arr">→</div><div class="b">Dicatat di change log</div><div class="arr">→</div><div class="b">Analisis dampak<small>PM + Tech Lead, ≤ 2 hari</small></div></div>
+                <div class="varr">↓</div>
+                <div class="dec">
+                    <div class="b" id="ccPO"><span class="cond">Tidak mengubah MVP/tanggal</span>Keputusan oleh <b>PO</b></div>
+                    <div class="b" id="ccSP"><span class="cond">Mengubah MVP/tanggal</span>Keputusan oleh <b>Sponsor</b></div>
+                </div>
+                <div class="varr">↓</div>
+                <div class="outc"><div class="b">Update baseline</div><span class="or">atau</span><div class="b">Masuk backlog fase 2</div></div>
+                <div class="varr">↓</div>
+                <div class="b comm-b">Dikomunikasikan</div>
+            </div>
+            <div class="rw card rv" style="--d:3"><h4>Refinement rolling wave</h4>
+                <div class="sprints"><div class="now">Sprint<br>berjalan</div><div class="det">+1<br>detail</div><div class="det">+2<br>detail</div><div class="far">berikutnya<br>level fitur</div></div>
+                <div class="sp-cap"><span>Story &amp; acceptance criteria: 2 sprint ke depan</span><span>Scope dikunci di level fitur</span></div>
+                <ul>
+                    <li>Story wajib memenuhi <b>Definition of Ready</b> (ada acceptance criteria, sudah di-review QA) sebelum masuk sprint</li>
+                    <li><b>Pengecualian — didetailkan lebih awal:</b>
+                        <div class="exc"><span>Kontrak API partner</span><span>Fitur yang dijanjikan di campaign</span><span>Kebutuhan test QA</span></div></li>
+                    <li class="fence"><b>Pagar:</b> detail yang membuat fitur membesar → masuk change control</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 12 — USULAN 7: CADENCE
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="12">
+    <header class="hd"><div class="kick rv"><b>12</b>Usulan 7 · Cadence koordinasi</div>
+        <h2 class="rv" style="--d:1">Ritme koordinasi mengikuti struktur organisasi project</h2></header>
+    <div class="bd">
+        <table class="tbl cad rv" style="--d:2">
+            <thead><tr><th style="width:330px">Forum</th><th style="width:470px">Peserta</th><th style="width:330px">Frekuensi</th><th>Tujuan</th></tr></thead>
+            <tbody>
+                <tr class="t1"><td>Daily stand-up</td><td>Tim delivery</td><td><div class="rhythm"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="rhythm-cap">HARIAN, 15 MENIT</div></td><td>Progress &amp; blocker</td></tr>
+                <tr class="t1"><td>Refinement</td><td>PO, Tech Lead, QA</td><td><div class="rhythm"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div><div class="rhythm-cap">MINGGUAN</div></td><td>Story siap 2 sprint ke depan</td></tr>
+                <tr class="t1"><td>Sprint planning &amp; review</td><td>Tim + PO</td><td><div class="rhythm"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rhythm-cap">2 MINGGUAN</div></td><td>Komitmen &amp; demo</td></tr>
+                <tr class="t2"><td>Cross-team sync</td><td>PM, PO, Tech Lead, QA Lead, Marketing</td><td><div class="rhythm"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div><div class="rhythm-cap">MINGGUAN</div></td><td>Alignment lintas tim</td></tr>
+                <tr class="t2"><td>Partner sync</td><td>PM, Tech Lead, PIC partner</td><td><div class="rhythm"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div><div class="rhythm-cap">MINGGUAN</div></td><td>Integrasi &amp; SLA API</td></tr>
+                <tr class="t3"><td>Steering Committee</td><td>Sponsor, CEO (opsional), Heads</td><td><div class="rhythm"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="rhythm-cap">2 MINGGUAN</div></td><td>Keputusan &amp; eskalasi</td></tr>
+            </tbody>
+        </table>
+        <div class="cad-key rv" style="--d:3"><span><i style="background:#B7C7DB"></i>Tim delivery</span><span><i style="background:var(--navy-2)"></i>Lintas tim &amp; partner</span><span><i style="background:var(--green)"></i>Steering</span><span style="margin-left:auto">Ilustrasi ritme: 2 minggu kerja</span></div>
+        <div class="note-line rv" style="--d:4;margin-top:22px">Stand-up &amp; sync mingguan dimulai minggu 1; steering pertama dipakai untuk menyetujui baseline.</div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 13 — USULAN 8: MONITORING (interaktif)
+     =========================================== -->
+<section class="slide" data-min="1.75" data-label="13">
+    <header class="hd"><div class="kick rv"><b>13</b>Usulan 8 · Monitoring project health</div>
+        <h2 class="rv" style="--d:1">Kesehatan project diukur terhadap baseline, bukan perasaan</h2></header>
+    <div class="bd">
+        <div class="mon-wrap">
+            <div class="rv" style="--d:2">
+                <table class="tbl met">
+                    <thead><tr><th style="width:160px">Dimensi</th><th>Metric</th><th class="g" style="width:170px">Hijau</th><th class="y" style="width:170px">Kuning</th><th class="r" style="width:170px">Merah</th></tr></thead>
+                    <tbody>
+                        <tr><td>Schedule</td><td>SPI &amp; status milestone</td><td class="g">≥ 0,95</td><td class="y">0,85–0,95</td><td class="r">&lt; 0,85</td></tr>
+                        <tr><td>Scope</td><td>Burn-up (Must selesai vs total Must)</td><td class="g">Sesuai rencana</td><td class="y">Tertinggal 1 sprint</td><td class="r">&gt; 1 sprint</td></tr>
+                        <tr><td>Kualitas</td><td>Defect kritis terbuka, test pass rate</td><td class="g">0</td><td class="y">1–2</td><td class="r">&gt; 2</td></tr>
+                        <tr><td>Flow</td><td>Umur blocker, WIP</td><td class="g">≤ 1 hari</td><td class="y">2–3 hari</td><td class="r">&gt; 3 hari</td></tr>
+                        <tr><td>Dependency</td><td>Stabilitas API partner (sandbox)</td><td class="g">Stabil</td><td class="y">Intermiten</td><td class="r">Tidak stabil</td></tr>
+                    </tbody>
+                </table>
+                <div class="note-line" style="margin-top:22px">Threshold di atas adalah usulan awal, dikalibrasi setelah baseline.</div>
+            </div>
+            <div class="gng card ix rv" style="--d:3">
+                <div class="top"><h4>Go/No-go criteria<small>H-1 minggu</small></h4><span class="verdict" id="verdict">NO-GO</span></div>
+                <ul id="gngList">
+                    <li><span class="bx"></span>Semua Must selesai &amp; lulus UAT</li>
+                    <li><span class="bx"></span>0 defect kritis</li>
+                    <li><span class="bx"></span>API partner stabil <b>atau</b> fallback siap</li>
+                    <li><span class="bx"></span>Materi campaign sesuai MVP</li>
+                    <li><span class="bx"></span>Feature flag &amp; rollback plan siap</li>
+                </ul>
+                <div class="hint">Klik tiap kriteria — status berubah menjadi GO hanya jika kelimanya terpenuhi.</div>
+            </div>
+        </div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 14 — ROADMAP 30 HARI
+     =========================================== -->
+<section class="slide" data-min="1.5" data-label="14">
+    <header class="hd"><div class="kick rv"><b>14</b>Roadmap 30 hari</div>
+        <h2 class="rv" style="--d:1">30 hari pertama: ambil kendali → re-plan → jalankan</h2></header>
+    <div class="bd">
+        <div class="road">
+            <div class="axis"><i></i></div>
+            <div class="ph ph1"><div class="wk">Minggu 1</div><span class="pin"></span>
+                <div class="box card rv" style="--d:2"><h4><small>Fase 1</small>Ambil kendali</h4>
+                    <ul class="items"><li><span class="u">1</span><span><b>Organisasi project</b>, hari 1–3</span></li><li><span class="u">2</span><span>Triage task delay</span></li><li><span class="u">3</span><span>Risiko API partner</span></li><li><span class="u">4</span><span>Heads-up stakeholder</span></li><li><span class="u o">▸</span><span>Stand-up &amp; sync mingguan mulai</span></li></ul></div></div>
+            <div class="ph ph2"><div class="wk">Minggu 2</div><span class="pin"></span>
+                <div class="box card rv" style="--d:4"><h4><small>Fase 2</small>Re-plan</h4>
+                    <ul class="items"><li><span class="u">5</span><span><b>Workshop MoSCoW → MVP → baseline</b>, disetujui di steering pertama</span></li><li><span class="u">6</span><span>Change control &amp; refinement berlaku</span></li></ul></div></div>
+            <div class="ph ph3"><div class="wk">Minggu 3–4 dst.</div><span class="pin"></span>
+                <div class="box card rv" style="--d:6"><h4><small>Fase 3</small>Jalankan &amp; kendalikan</h4>
+                    <ul class="items"><li><span class="u">7</span><span><b>Cadence penuh</b></span></li><li><span class="u">8</span><span><b>Monitoring &amp; laporan status</b></span></li></ul>
+                    <div class="golive">Go/no-go menjelang launch</div></div></div>
+        </div>
+    </div>
+    <aside class="notes">Urutan didasarkan pada urgensi (delay &amp; API partner sedang memburuk) dan ketergantungan (baseline butuh organisasi &amp; hasil triage).</aside>
+</section>
+
+<!-- ===========================================
+     SLIDE 15 — KEPUTUSAN & NEXT STEP
+     =========================================== -->
+<section class="slide" data-min="1" data-label="15">
+    <header class="hd"><div class="kick rv"><b>15</b>Keputusan yang diminta &amp; next step</div>
+        <h2 class="rv" style="--d:1">Yang saya butuhkan untuk memulai minggu ini</h2></header>
+    <div class="bd">
+        <div class="dec-wrap">
+            <div class="rv" style="--d:2">
+                <ol class="asks ix" id="asks">
+                    <li><span>Persetujuan <b>opsi B</b> (MVP tepat waktu) sebagai arah</span></li>
+                    <li><span>Konfirmasi <b>sponsor</b> dan penunjukan <b>Product Owner</b> dari Business</span></li>
+                    <li><span>Jadwal <b>workshop MoSCoW</b> di minggu ini</span></li>
+                    <li><span><b>Marketing</b> menahan detail fitur di materi campaign sampai MVP disepakati</span></li>
+                    <li><span>Dukungan eskalasi ke <b>logistic partner</b> untuk SLA API</span></li>
+                </ol>
+                <div class="ask-hint">Klik keputusan yang disetujui selama diskusi.</div>
+            </div>
+            <div class="thanks rv" style="--d:4">
+                <span class="k">Penutup</span>
+                <div class="big">Terima kasih <span>— siap untuk diskusi.</span></div>
+                <div class="byl"><div class="avatar"><span>R</span><img src="photo.jpg" alt="Ridla" onerror="this.remove()"></div><div>Ridla<small>Take Home Test Project Manager 2026 · ShopEZ</small></div></div>
+            </div>
+        </div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     BACKUP B1 — ASUMSI
+     =========================================== -->
+<section class="slide" data-label="B1" data-backup>
+    <header class="hd"><div class="kick rv"><span class="bk">Backup</span>B1 · Asumsi</div>
+        <h2 class="rv" style="--d:1">Empat asumsi yang dipakai dalam rencana ini</h2></header>
+    <div class="bd">
+        <div class="assume">
+            <div class="a card rv" style="--d:2"><span class="n">1</span><p>“3 bulan” dihitung dari sekarang sampai tanggal campaign; tanggal campaign <b>tidak bisa digeser</b> tanpa keputusan sponsor.</p></div>
+            <div class="a card rv" style="--d:3"><span class="n">2</span><p>Sponsor = pimpinan Business pemilik campaign (perlu divalidasi); <b>CEO adalah key stakeholder</b>.</p></div>
+            <div class="a card rv" style="--d:4"><span class="n">3</span><p>Case tidak memberi data effort/biaya, jadi perbandingan opsi bersifat <b>kualitatif</b>; angka pasti didapat dari re-estimasi saat baseline (minggu ke-2).</p></div>
+            <div class="a card rv" style="--d:5"><span class="n">4</span><p>Pembagian Must/Should/Could adalah <b>usulan awal PM</b>; keputusan final di workshop MoSCoW bersama PO.</p></div>
+        </div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     BACKUP B2 — MOSCOW
+     =========================================== -->
+<section class="slide" data-label="B2" data-backup>
+    <header class="hd"><div class="kick rv"><span class="bk">Backup</span>B2 · Contoh backlog MoSCoW</div>
+        <h2 class="rv" style="--d:1">Contoh backlog MoSCoW (ilustratif)</h2></header>
+    <div class="bd">
+        <table class="tbl msc rv" style="--d:2">
+            <thead><tr><th>Prioritas</th><th>Item</th></tr></thead>
+            <tbody>
+                <tr class="must"><td><span class="pill n" style="font-size:19px">Must</span></td><td><div class="items"><span>Halaman status pesanan detail (timeline status)</span><span>Adapter status dari logistic partner dengan fallback status internal</span><span>Notifikasi saat status berubah</span><span>Feature flag &amp; monitoring/logging</span></div></td></tr>
+                <tr><td><span class="pill g" style="font-size:19px">Should</span></td><td><div class="items"><span>Estimasi waktu pengiriman lebih akurat</span><span>Preferensi/opt-in notifikasi</span></div></td></tr>
+                <tr><td><span class="pill y" style="font-size:19px">Could</span></td><td><div class="items"><span>Request tambahan Business (mis. peta tracking real-time)</span></div></td></tr>
+                <tr><td><span class="pill r" style="font-size:19px">Won't (rilis ini)</span></td><td><div class="items"><span>Prediksi ETA berbasis machine learning</span></div></td></tr>
+            </tbody>
+        </table>
+        <div class="illus rv" style="--d:3">Ilustrasi — final ditetapkan di workshop MoSCoW bersama PO.</div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     BACKUP B3 — RACI LENGKAP
+     =========================================== -->
+<section class="slide" data-label="B3" data-backup>
+    <header class="hd"><div class="kick rv"><span class="bk">Backup</span>B3 · RACI lengkap</div>
+        <h2 class="rv" style="--d:1">RACI lengkap untuk keputusan dan aktivitas kunci</h2></header>
+    <div class="bd">
+        <table class="tbl raci full rv" style="--d:2">
+            <thead><tr><th>Keputusan / aktivitas</th><th>Sponsor</th><th>PO</th><th>PM</th><th>Tech Lead</th><th>QA Lead</th><th>Marketing</th></tr></thead>
+            <tbody>
+                <tr><td>Prioritas &amp; isi MVP</td><td><span class="C">C</span></td><td><span class="A">A</span></td><td><span class="R">R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="I">–</span></td></tr>
+                <tr><td>Change request yang mengubah MVP/tanggal</td><td><span class="A">A</span></td><td><span class="R">R</span></td><td><span class="R">R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="I">–</span></td></tr>
+                <tr><td>Rencana &amp; schedule</td><td><span class="I">I</span></td><td><span class="C">C</span></td><td><span class="A">A/R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="I">–</span></td></tr>
+                <tr><td>Go/No-go launch</td><td><span class="A">A</span></td><td><span class="R">R</span></td><td><span class="R">R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="I">–</span></td></tr>
+                <tr class="new"><td>Requirement &amp; acceptance criteria</td><td><span class="I">I</span></td><td><span class="A">A/R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="I">–</span></td></tr>
+                <tr class="new"><td>Test plan &amp; UAT</td><td><span class="I">I</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="A">A/R</span></td><td><span class="I">–</span></td></tr>
+                <tr class="new"><td>Komunikasi campaign</td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="R">R</span></td><td><span class="I">I</span></td><td><span class="I">I</span></td><td><span class="A">A</span></td></tr>
+                <tr class="new"><td>Integrasi API partner</td><td><span class="I">I</span></td><td><span class="I">I</span></td><td><span class="C">C</span></td><td><span class="A">A/R</span></td><td><span class="C">C</span></td><td><span class="I">–</span></td></tr>
+                <tr class="new"><td>Laporan status</td><td><span class="I">I</span></td><td><span class="I">I</span></td><td><span class="A">A/R</span></td><td><span class="C">C</span></td><td><span class="C">C</span></td><td><span class="I">I</span></td></tr>
+            </tbody>
+        </table>
+        <div class="raci-key rv" style="--d:3"><span><b>R</b> Responsible</span><span><b>A</b> Accountable</span><span><b>C</b> Consulted</span><span><b>I</b> Informed</span><span style="margin-left:auto">5 baris terbawah: usulan perluasan, difinalkan bersama tim</span></div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- ===========================================
+     BACKUP B4 — CONTOH DASHBOARD
+     =========================================== -->
+<section class="slide" data-label="B4" data-backup>
+    <header class="hd"><div class="kick rv"><span class="bk">Backup</span>B4 · Contoh dashboard project health</div>
+        <h2 class="rv" style="--d:1">Contoh dashboard project health <span class="contoh" style="vertical-align:middle;font-size:16px">Contoh · data dummy</span></h2></header>
+    <div class="bd">
+        <div class="dash">
+            <div class="k card rv" style="--d:2;--g:var(--green)"><div class="d">Schedule</div><div class="v">SPI</div><div class="s"><span class="pill g">Hijau</span></div></div>
+            <div class="k card rv" style="--d:3;--g:var(--amber)"><div class="d">Scope</div><div class="v">Burn-up</div><div class="s"><span class="pill y">Kuning</span></div></div>
+            <div class="k card rv" style="--d:4;--g:var(--green)"><div class="d">Kualitas</div><div class="v">Defect kritis</div><div class="s"><span class="pill g">Hijau</span></div></div>
+            <div class="k card rv" style="--d:5;--g:var(--green)"><div class="d">Flow</div><div class="v">Umur blocker</div><div class="s"><span class="pill g">Hijau</span></div></div>
+            <div class="k card rv" style="--d:6;--g:var(--red)"><div class="d">Dependency</div><div class="v">API partner</div><div class="s"><span class="pill r">Merah</span></div></div>
+        </div>
+        <div class="dash-2">
+            <div class="burn card rv" style="--d:7"><h4>Burn-up Must <span class="contoh">contoh</span></h4>
+                <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-label="Grafik burn-up contoh">
+                    <line class="scope" x1="40" y1="40" x2="980" y2="40"/>
+                    <text x="44" y="30">Total Must</text>
+                    <line x1="40" y1="300" x2="980" y2="300" stroke="#E2DFD7" stroke-width="2"/>
+                    <path class="plan" d="M40 300 L980 40"/>
+                    <path class="act" d="M40 300 L160 285 L280 250 L400 222 L520 190 L640 165"/>
+                    <text x="40" y="330">Sprint 1</text><text x="900" y="330">Launch</text>
+                    <text x="660" y="160">aktual</text><text x="800" y="110">rencana</text>
+                </svg></div>
+            <div class="top3 card rv" style="--d:8"><h4>Top 3 risiko</h4>
+                <ol><li><span class="pill r">Tinggi</span>API logistic partner tidak stabil</li><li><span class="pill r">Tinggi</span>Scope terus bertambah</li><li><span class="pill y">Sedang</span>Waktu testing terpangkas</li></ol></div>
+        </div>
+    </div>
+    <aside class="notes"></aside>
+</section>
+
+<!-- Chrome di dalam stage: nama deck, tracker, nomor slide -->
+<div class="chrome" id="chrome">
+    <span class="deckname">Smart Order Tracking — Project Recovery Plan</span>
+    <div class="tracker" id="tracker"></div>
+    <span class="pg" id="pg">1 / 15</span>
+</div>
+
+</main>
+</div>
+
+<!-- Panel speaker notes (tombol N) -->
+<div class="notes-panel" id="notesPanel" aria-live="polite">
+    <div class="np-top"><span id="npTitle">Slide 1</span>
+        <div class="np-time"><span>Alokasi <span class="t" id="npAlloc">0,5 mnt</span></span><span>Target kumulatif <span class="t" id="npCum">0:30</span></span><span>Berjalan <span class="t" id="npElapsed">0:00</span></span></div></div>
+    <div class="np-body" id="npBody"></div>
+</div>
+<div class="toast" id="toast"><kbd>←</kbd><kbd>→</kbd> navigasi · <kbd>F</kbd> fullscreen · <kbd>N</kbd> notes · <kbd>T</kbd> reset timer · <kbd>E</kbd> edit</div>
+
+<script>
+/* ===========================================
+   DATA — pemetaan usulan × problem (slide 5)
+   =========================================== */
+const PROBLEMS = ['Timeline tidak jelas','Progress 20% setelah 4 minggu','Scope sering berubah','Requirement belum jelas','API partner belum stabil','Task sudah delay','QA tidak dilibatkan','Testing berisiko mepet','Business ingin launch tepat target','Business terus menambah request','Prioritas belum disepakati','CEO ekspektasi tinggi','Marketing menyiapkan campaign dengan asumsi','Timeline tidak realistis jika full scope','Risiko keterlambatan tinggi','Alignment antar tim lemah'];
+const PROPOSALS = [
+    ['Organisasi project', [4,7,11,16]],
+    ['Penanganan task delay', [2,6]],
+    ['Risiko & respons', [5,14,15]],
+    ['Stakeholder engagement', [9,12,13]],
+    ['Baseline (MoSCoW → MVP → schedule)', [1,2,8,9,11,14]],
+    ['Change control & refinement', [3,4,7,10]],
+    ['Cadence koordinasi', [16]],
+    ['Monitoring project health', [2,6,15]],
+];
+
+function buildMatrix() {
+    const mx = document.getElementById('matrix');
+    const lg = document.getElementById('legend');
+    let html = '<div class="ch" style="justify-content:flex-start;font-family:var(--mono)">Usulan</div>';
+    for (let p = 1; p <= 16; p++) html += `<div class="ch" data-p="${p}">P${p}</div>`;
+    let k = 0;
+    PROPOSALS.forEach(([name, ps], i) => {
+        html += `<div class="rh" data-u="${i+1}"><span class="no">${i+1}</span>${name.replace('&','&amp;')}</div>`;
+        for (let p = 1; p <= 16; p++) {
+            const on = ps.includes(p);
+            html += `<div class="c${on ? ' on' : ''}" data-u="${i+1}" data-p="${p}" style="--k:${on ? k++ : 0}"><i></i></div>`;
+        }
+    });
+    mx.innerHTML = html;
+    lg.innerHTML = PROBLEMS.map((t, i) => `<div data-p="${i+1}"><b>P${i+1}</b>${t}</div>`).join('');
+
+    const clear = () => {
+        mx.classList.remove('hl'); lg.classList.remove('hl');
+        document.querySelectorAll('#matrix > div, #legend > div').forEach(el => el.classList.remove('dim', 'hot'));
+    };
+    const byU = u => {
+        clear(); mx.classList.add('hl'); lg.classList.add('hl');
+        const ps = PROPOSALS[u-1][1];
+        mx.querySelectorAll(':scope > div').forEach(el => {
+            const eu = +el.dataset.u, ep = +el.dataset.p;
+            const keep = el.classList.contains('ch') ? (!ep || ps.includes(ep)) : eu === u;
+            el.classList.toggle('dim', !keep);
+            if (keep && el.classList.contains('c') && el.classList.contains('on')) el.classList.add('hot');
+        });
+        lg.querySelectorAll('div').forEach(el => { const ok = ps.includes(+el.dataset.p); el.classList.toggle('dim', !ok); el.classList.toggle('hot', ok); });
+    };
+    const byP = p => {
+        clear(); mx.classList.add('hl'); lg.classList.add('hl');
+        const us = PROPOSALS.map((x, i) => x[1].includes(p) ? i+1 : 0).filter(Boolean);
+        mx.querySelectorAll(':scope > div').forEach(el => {
+            const eu = +el.dataset.u, ep = +el.dataset.p;
+            let keep;
+            if (el.classList.contains('ch')) keep = !ep || ep === p;
+            else if (el.classList.contains('rh')) keep = us.includes(eu);
+            else keep = us.includes(eu) && ep === p;
+            el.classList.toggle('dim', !keep);
+            if (keep && el.classList.contains('on')) el.classList.add('hot');
+        });
+        lg.querySelectorAll('div').forEach(el => { const ok = +el.dataset.p === p; el.classList.toggle('dim', !ok); el.classList.toggle('hot', ok); });
+    };
+    mx.addEventListener('mouseover', e => {
+        const el = e.target.closest('[data-u],[data-p]'); if (!el) return;
+        if (el.classList.contains('rh')) byU(+el.dataset.u);
+        else if (el.classList.contains('ch')) byP(+el.dataset.p);
+        else if (el.classList.contains('c')) byU(+el.dataset.u);
+    });
+    lg.addEventListener('mouseover', e => { const el = e.target.closest('[data-p]'); if (el) byP(+el.dataset.p); });
+    mx.addEventListener('mouseleave', clear);
+    lg.addEventListener('mouseleave', clear);
+}
+
+/* ===========================================
+   INTERAKSI SLIDE 4, 11, 13, 15
+   =========================================== */
+function setupInteractions() {
+    // Slide 4: arahkan kursor ke kolom opsi untuk fokus
+    const opt = document.getElementById('optTable');
+    opt.addEventListener('mouseover', e => {
+        const c = e.target.closest('[data-col]'); if (!c) return;
+        opt.classList.add('focus');
+        opt.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x.dataset.col === c.dataset.col));
+    });
+    opt.addEventListener('mouseleave', () => opt.classList.remove('focus'));
+
+    // Slide 11: toggle jalur keputusan change control
+    const sw = document.getElementById('ccSw');
+    const po = document.getElementById('ccPO'), sp = document.getElementById('ccSP');
+    const setPath = v => {
+        sw.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+        po.classList.toggle('lit', v === 'no'); po.classList.toggle('off', v !== 'no');
+        sp.classList.toggle('lit', v === 'yes'); sp.classList.toggle('off', v !== 'yes');
+    };
+    sw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setPath(b.dataset.v); });
+    setPath('no');
+
+    // Slide 13: checklist go/no-go
+    const list = document.getElementById('gngList'), verdict = document.getElementById('verdict');
+    list.addEventListener('click', e => {
+        const li = e.target.closest('li'); if (!li) return;
+        li.classList.toggle('ok');
+        const all = [...list.children].every(x => x.classList.contains('ok'));
+        verdict.textContent = all ? 'GO' : 'NO-GO';
+        verdict.classList.toggle('go', all);
+    });
+
+    // Slide 15: tandai keputusan yang disetujui
+    document.getElementById('asks').addEventListener('click', e => { const li = e.target.closest('li'); if (li) li.classList.toggle('ok'); });
+}
+
+/* ===========================================
+   COUNT-UP angka besar (slide 2)
+   =========================================== */
+function countUp(slide) {
+    slide.querySelectorAll('[data-count]').forEach(el => {
+        const target = +el.dataset.count, dur = 1100, t0 = performance.now() + 350;
+        const tick = now => {
+            const p = Math.min(1, Math.max(0, (now - t0) / dur));
+            el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) requestAnimationFrame(tick);
+        };
+        el.textContent = '0';
+        requestAnimationFrame(tick);
+    });
+}
+
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = [...document.querySelectorAll('.slide')];
+        this.stage = document.getElementById('deckStage');
+        this.main = this.slides.filter(s => !s.hasAttribute('data-backup'));
+        this.cur = 0;
+        this.t0 = Date.now();
+        // target kumulatif menit per slide
+        let acc = 0;
+        this.cum = this.slides.map(s => (acc += parseFloat(s.dataset.min || 0)));
+        this.buildTracker();
+        this.buildPrintChrome();
+        this.setupStageScale();
+        this.setupNav();
+        const h = parseInt(location.hash.slice(1));
+        this.show(Number.isFinite(h) ? h - 1 : 0, true);
+        setInterval(() => this.updateTimer(), 1000);
+        setTimeout(() => document.getElementById('toast').classList.add('hide'), 4500);
+    }
+    buildTracker() {
+        const tr = document.getElementById('tracker');
+        tr.innerHTML = this.main.map((_, i) => (i ? '<span class="seg"></span>' : '') + `<span class="dot" data-i="${i}" title="Slide ${i+1}"></span>`).join('');
+        tr.addEventListener('click', e => { const d = e.target.closest('.dot'); if (d) this.show(+d.dataset.i); });
+    }
+    buildPrintChrome() {
+        // footer statis per slide, hanya muncul saat print
+        this.slides.forEach(s => {
+            const lab = s.dataset.label;
+            const f = document.createElement('div');
+            f.className = 'chrome-print';
+            f.innerHTML = `<span>Smart Order Tracking — Project Recovery Plan</span><span class="pg">${s.hasAttribute('data-backup') ? 'BACKUP · ' + lab : lab + ' / 15'}</span>`;
+            if (!s.classList.contains('s-title')) s.appendChild(f);
+        });
+    }
+    setupStageScale() {
+        const scale = () => {
+            const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+            this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+        };
+        scale(); addEventListener('resize', scale);
+    }
+    setupNav() {
+        document.addEventListener('keydown', e => {
+            if (document.body.classList.contains('editing') && e.target.isContentEditable) return;
+            const k = e.key;
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); this.show(this.cur + 1); }
+            else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); this.show(this.cur - 1); }
+            else if (k === 'Home') this.show(0);
+            else if (k === 'End') this.show(this.slides.length - 1);
+            else if (k === 'f' || k === 'F') this.fullscreen();
+            else if (k === 'n' || k === 'N') document.getElementById('notesPanel').classList.toggle('open');
+            else if (k === 't' || k === 'T') { this.t0 = Date.now(); this.updateTimer(); }
+        });
+        // klik: kiri-sepertiga = mundur, selebihnya = maju (kecuali elemen interaktif)
+        this.stage.addEventListener('click', e => {
+            if (document.body.classList.contains('editing')) return;
+            if (e.target.closest('.ix, button, a, .tracker, li, .dot')) return;
+            const r = this.stage.getBoundingClientRect();
+            (e.clientX - r.left) < r.width / 3 ? this.show(this.cur - 1) : this.show(this.cur + 1);
+        });
+        // swipe
+        let sx = null;
+        addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+        addEventListener('touchend', e => {
+            if (sx === null) return;
+            const dx = e.changedTouches[0].clientX - sx;
+            if (Math.abs(dx) > 50) this.show(this.cur + (dx < 0 ? 1 : -1));
+            sx = null;
+        });
+    }
+    fullscreen() {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+    }
+    show(i, first) {
+        i = Math.max(0, Math.min(i, this.slides.length - 1));
+        if (i === this.cur && !first) return;
+        this.cur = i;
+        this.slides.forEach((s, j) => {
+            s.classList.toggle('active', j === i);
+            s.classList.toggle('visible', j === i);
+            s.classList.toggle('past', j < i);
+        });
+        const s = this.slides[i];
+        countUp(s);
+        // tracker & nomor
+        const mi = this.main.indexOf(s);
+        const backup = s.hasAttribute('data-backup');
+        document.querySelectorAll('#tracker .dot').forEach((d, j) => {
+            d.classList.toggle('cur', j === mi);
+            d.classList.toggle('done', backup || j < mi);
+        });
+        document.querySelectorAll('#tracker .seg').forEach((g, j) => g.classList.toggle('done', backup || j < mi));
+        document.getElementById('pg').textContent = backup ? 'BACKUP · ' + s.dataset.label : `${mi + 1} / ${this.main.length}`;
+        document.getElementById('chrome').classList.toggle('dark', s.classList.contains('s-title'));
+        history.replaceState(null, '', '#' + (i + 1));
+        this.updateNotes();
+    }
+    fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+    updateNotes() {
+        const s = this.slides[this.cur];
+        const title = (s.querySelector('h2, h1')?.innerText || '').replace(/\s+/g, ' ');
+        document.getElementById('npTitle').textContent = (s.hasAttribute('data-backup') ? 'BACKUP ' + s.dataset.label : 'Slide ' + s.dataset.label) + ' — ' + title;
+        const m = parseFloat(s.dataset.min || 0);
+        document.getElementById('npAlloc').textContent = m ? String(m).replace('.', ',') + ' mnt' : 'tanya jawab';
+        document.getElementById('npCum').textContent = m ? this.fmt(this.cum[this.cur] * 60) : '—';
+        const n = s.querySelector('.notes')?.innerHTML.trim();
+        document.getElementById('npBody').innerHTML = n || '<span class="none">Tidak ada catatan khusus — sampaikan judul slide sebagai pesan utama.</span>';
+        this.updateTimer();
+    }
+    updateTimer() {
+        const el = document.getElementById('npElapsed');
+        const sec = (Date.now() - this.t0) / 1000;
+        el.textContent = this.fmt(sec);
+        const target = this.cum[this.cur] * 60;
+        el.classList.toggle('over', !!parseFloat(this.slides[this.cur].dataset.min) && sec > target);
+    }
+}
+
+/* ===========================================
+   INLINE EDITING (E) — simpan ke localStorage, Ctrl+S unduh HTML
+   =========================================== */
+const editor = {
+    isActive: false,
+    key: 'sot-deck-edits-v1',
+    targets() { return document.querySelectorAll('.slide h1, .slide h2, .slide p, .slide li, .slide td, .slide th, .slide .lbl, .slide h3, .slide h4, .slide .b, .slide .chips span'); },
+    toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing', this.isActive);
+        const btn = document.getElementById('editToggle');
+        btn.classList.toggle('active', this.isActive);
+        btn.textContent = this.isActive ? '✓ Selesai edit' : '✎ Edit';
+        this.targets().forEach(el => el.contentEditable = this.isActive ? 'true' : 'false');
+        if (!this.isActive) this.save();
+    },
+    save() {
+        try { localStorage.setItem(this.key, JSON.stringify([...this.targets()].map(el => el.innerHTML))); } catch (e) {}
+    },
+    load() {
+        try {
+            const d = JSON.parse(localStorage.getItem(this.key) || 'null');
+            if (!d) return;
+            const t = [...this.targets()];
+            if (d.length === t.length) t.forEach((el, i) => el.innerHTML = d[i]);
+        } catch (e) {}
+    },
+    download() {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+        clone.querySelector('body').classList.remove('editing');
+        const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'index.html'; a.click();
+    }
+};
+
+function setupEditor() {
+    const hot = document.querySelector('.edit-hotzone'), btn = document.getElementById('editToggle');
+    let hideT = null;
+    const hide = () => { hideT = setTimeout(() => { if (!editor.isActive) btn.classList.remove('show'); }, 400); };
+    btn.addEventListener('click', () => editor.toggleEditMode());
+    hot.addEventListener('click', () => editor.toggleEditMode());
+    hot.addEventListener('mouseenter', () => { clearTimeout(hideT); btn.classList.add('show'); });
+    hot.addEventListener('mouseleave', hide);
+    btn.addEventListener('mouseenter', () => clearTimeout(hideT));
+    btn.addEventListener('mouseleave', hide);
+    document.addEventListener('keydown', e => {
+        if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.save(); editor.download(); }
+    });
+    document.addEventListener('input', () => editor.save());
+}
+
+buildMatrix();
+setupInteractions();
+editor.load();
+setupEditor();
+const deck = new SlidePresentation();
+</script>
+</body>
+</html>
