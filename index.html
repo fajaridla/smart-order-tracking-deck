@@ -62,7 +62,8 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
    BASE
    =========================================== */
 body { font-family: var(--f); color: var(--ink); -webkit-font-smoothing: antialiased; }
-.deck-stage { font-family: var(--f); color: var(--ink); }
+.deck-stage { font-family: var(--f); color: var(--ink); overflow: clip; }
+.slide { overflow: clip; }
 
 /* Transisi antar slide: geser + fade */
 .slide {
@@ -254,6 +255,14 @@ h2 { font-weight: 750; font-size: 50px; line-height: 1.12; letter-spacing: -.022
 .mx > div { height: 52px; display: flex; align-items: center; border-bottom: 1px solid var(--line); transition: background .2s, color .2s, opacity .2s; }
 .mx .ch { justify-content: center; font: 600 15px var(--mono); color: var(--muted); border-bottom: 2px solid var(--ink); }
 .mx .rh { font-weight: 650; gap: 12px; padding-right: 12px; white-space: nowrap; overflow: hidden; }
+.mx .rh { cursor: pointer; }
+.mx .rh .go { margin-left: auto; font: 700 13px var(--mono); color: #fff; background: var(--green); padding: 5px 9px; border-radius: 7px; opacity: 0; transform: translateX(-6px); transition: opacity .2s, transform .25s var(--ease); white-space: nowrap; }
+.mx .rh:hover .go { opacity: 1; transform: none; }
+.mx .rh:hover { color: var(--navy); }
+.mx .c.on { cursor: pointer; }
+.back-map { position: absolute; right: 96px; top: 62px; z-index: 5; font: 600 15px var(--f); color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; cursor: pointer; display: flex; gap: 8px; align-items: center; transition: all .25s var(--ease); }
+.back-map:hover { border-color: var(--navy-2); background: var(--navy-soft); transform: translateX(-3px); }
+@media print { .back-map { display: none !important; } }
 .mx .rh .no { font: 700 15px var(--mono); width: 30px; height: 30px; border-radius: 8px; background: var(--navy-soft); color: var(--navy); display: grid; place-items: center; flex: none; }
 .mx .c { justify-content: center; }
 .mx .c i { width: 26px; height: 26px; border-radius: 7px; display: block; transition: transform .2s; }
@@ -795,7 +804,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
             <div class="mx ix rv" id="matrix" style="--d:2"></div>
             <div class="mx-side rv" style="--d:3">
                 <div class="cover"><div class="big">16<small>/16</small></div><div class="cap">problem tertutup oleh minimal satu usulan</div></div>
-                <div class="mx-hint">Arahkan kursor ke usulan atau kode problem untuk melihat pemetaannya.</div>
+                <div class="mx-hint">Arahkan kursor untuk melihat pemetaan. <b style="color:var(--navy)">Klik usulan</b> untuk membuka detailnya.</div>
             </div>
         </div>
         <div class="legend ix rv" id="legend" style="--d:4"></div>
@@ -807,6 +816,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 6 — USULAN 1: ORGANISASI
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="6">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>06</b>Usulan 1 · Organisasi project</div>
         <h2 class="rv" style="--d:1">Satu sponsor, satu Product Owner, dan QA di tim inti</h2></header>
     <div class="bd">
@@ -847,6 +857,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 7 — USULAN 2: DELAY
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="7">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>07</b>Usulan 2 · Penanganan task yang sudah delay</div>
         <h2 class="rv" style="--d:1">Pilah dulu, lalu buka blokirnya — jangan kejar semua delay</h2></header>
     <div class="bd">
@@ -874,6 +885,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 8 — USULAN 3: RISIKO
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="8">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>08</b>Usulan 3 · Risiko &amp; respons</div>
         <h2 class="rv" style="--d:1">Risiko terbesar ada di API partner — isolasi, jangan ditunggu</h2></header>
     <div class="bd">
@@ -901,6 +913,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 9 — USULAN 4: STAKEHOLDER
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="9">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>09</b>Usulan 4 · Stakeholder engagement</div>
         <h2 class="rv" style="--d:1">Marketing dan CEO dikelola paling dekat — ekspektasi diselaraskan ke MVP</h2></header>
     <div class="bd t2">
@@ -936,6 +949,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 10 — USULAN 5: BASELINE
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="10">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>10</b>Usulan 5 · Baseline</div>
         <h2 class="rv" style="--d:1">Sepakati prioritas dulu, baru baseline dikunci</h2></header>
     <div class="bd">
@@ -964,6 +978,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 11 — USULAN 6: CHANGE CONTROL (interaktif)
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="11">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>11</b>Usulan 6 · Change control &amp; refinement</div>
         <h2 class="rv" style="--d:1">Baseline dijaga change control, detail disiapkan rolling wave</h2></header>
     <div class="bd">
@@ -1001,6 +1016,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 12 — USULAN 7: CADENCE
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="12">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>12</b>Usulan 7 · Cadence koordinasi</div>
         <h2 class="rv" style="--d:1">Ritme koordinasi mengikuti struktur organisasi project</h2></header>
     <div class="bd">
@@ -1025,6 +1041,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
      SLIDE 13 — USULAN 8: MONITORING (interaktif)
      =========================================== -->
 <section class="slide" data-min="1.75" data-label="13">
+    <button class="back-map ix" onclick="deck.show(4)" title="Kembali ke peta usulan (slide 5)">← Peta usulan</button>
     <header class="hd"><div class="kick rv"><b>13</b>Usulan 8 · Monitoring project health</div>
         <h2 class="rv" style="--d:1">Kesehatan project diukur terhadap baseline, bukan perasaan</h2></header>
     <div class="bd">
@@ -1293,7 +1310,7 @@ function buildMatrix() {
     for (let p = 1; p <= 16; p++) html += `<div class="ch" data-p="${p}">P${p}</div>`;
     let k = 0;
     PROPOSALS.forEach(([name, ps], i) => {
-        html += `<div class="rh" data-u="${i+1}"><span class="no">${i+1}</span>${name.replace('&','&amp;')}</div>`;
+        html += `<div class="rh" data-u="${i+1}" title="Buka detail usulan ${i+1} (slide ${i+6})"><span class="no">${i+1}</span>${name.replace('&','&amp;')}<span class="go">slide ${i+6} →</span></div>`;
         for (let p = 1; p <= 16; p++) {
             const on = ps.includes(p);
             html += `<div class="c${on ? ' on' : ''}" data-u="${i+1}" data-p="${p}" style="--k:${on ? k++ : 0}"><i></i></div>`;
@@ -1339,6 +1356,11 @@ function buildMatrix() {
     });
     lg.addEventListener('mouseover', e => { const el = e.target.closest('[data-p]'); if (el) byP(+el.dataset.p); });
     mx.addEventListener('mouseleave', clear);
+    // Klik baris usulan (atau centangnya) → lompat ke slide detail usulan (slide 6–13)
+    mx.addEventListener('click', e => {
+        const el = e.target.closest('.rh, .c.on'); if (!el) return;
+        deck.show(4 + (+el.dataset.u));
+    });
     lg.addEventListener('mouseleave', clear);
 }
 
@@ -1439,6 +1461,8 @@ class SlidePresentation {
             this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
         };
         scale(); addEventListener('resize', scale);
+        // cegah stage ikut ter-scroll (mis. saat fokus/klik elemen di slide yang sedang transisi)
+        this.stage.addEventListener('scroll', () => { this.stage.scrollLeft = 0; this.stage.scrollTop = 0; });
     }
     setupNav() {
         document.addEventListener('keydown', e => {
