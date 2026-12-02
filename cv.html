@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV — M Nurfajar Ridla, PMP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME — sama dengan deck Smart Order Tracking
+   =========================================== */
+:root {
+    --paper: #F6F5F1; --card: #FFFFFF; --ink: #0F1C2E; --ink-2: #33414F; --muted: #6B7686; --line: #E2DFD7;
+    --navy: #13365E; --navy-2: #1F5390; --navy-soft: #E7EEF6; --green: #1E8556; --green-soft: #E1F2E8; --mint: #7FD3A8;
+    --stage: #0B1522;
+    --f: 'Plus Jakarta Sans', 'Segoe UI', sans-serif; --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { background: var(--stage); }
+body { font-family: var(--f); color: var(--ink); background: var(--stage); -webkit-font-smoothing: antialiased; padding: 72px 16px 56px; }
+
+/* ===========================================
+   TOOLBAR (layar saja)
+   =========================================== */
+.bar { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: rgba(11, 21, 34, .9); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255, 255, 255, .08); }
+.bar a, .bar button { font: 600 14px var(--f); color: #DDE6F0; text-decoration: none; background: rgba(255, 255, 255, .08); border: 0; padding: 9px 14px; border-radius: 10px; cursor: pointer; transition: background .2s; }
+.bar a:hover, .bar button:hover { background: rgba(255, 255, 255, .16); }
+.bar button.primary { background: var(--green); color: #fff; }
+.bar .ttl { font: 600 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #8FB6E0; }
+
+/* ===========================================
+   HALAMAN
+   =========================================== */
+.sheet { max-width: 920px; margin: 0 auto; background: var(--paper); border-radius: 20px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); position: relative; }
+.rv { opacity: 0; transform: translateY(14px); animation: rv .7s var(--ease) forwards; animation-delay: calc(var(--d, 0) * 80ms + 100ms); }
+@keyframes rv { to { opacity: 1; transform: none; } }
+
+/* Header gelap — sama seperti slide judul deck */
+.hero { position: relative; color: #fff; padding: 48px 52px 40px; display: grid; grid-template-columns: 150px 1fr; gap: 34px; align-items: center;
+    background: radial-gradient(ellipse 90% 90% at 90% 0%, #1B4A7E 0%, transparent 60%), radial-gradient(ellipse 60% 80% at 0% 100%, #0F3B35 0%, transparent 65%), #0C1F36; }
+.hero::before { content: ''; position: absolute; right: 0; top: 0; width: 360px; height: 220px; background-image: radial-gradient(rgba(255, 255, 255, .13) 1.4px, transparent 1.6px); background-size: 20px 20px; -webkit-mask-image: linear-gradient(215deg, #000 0%, transparent 65%); mask-image: linear-gradient(215deg, #000 0%, transparent 65%); pointer-events: none; }
+.photo { width: 150px; height: 150px; border-radius: 50%; overflow: hidden; border: 4px solid rgba(255, 255, 255, .2); box-shadow: 0 0 0 6px rgba(127, 211, 168, .25); background: linear-gradient(135deg, #2A6CB0, #1E8556); }
+.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.eyebrow { font: 600 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #8FB6E0; display: flex; align-items: center; gap: 10px; }
+.eyebrow i { width: 28px; height: 2px; background: var(--green); display: block; }
+h1 { font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; margin-top: 10px; }
+h1 span { color: var(--mint); }
+.role { font-size: 19px; font-weight: 600; color: rgba(255, 255, 255, .85); margin-top: 8px; }
+.contact { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.contact a, .contact span { font-size: 13.5px; color: #DDE6F0; background: rgba(255, 255, 255, .1); padding: 6px 12px; border-radius: 999px; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+.contact a:hover { background: rgba(255, 255, 255, .18); }
+
+/* Strip angka dampak */
+.impact { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: #fff; border-bottom: 1px solid var(--line); }
+.impact div { padding: 22px 22px 20px; border-right: 1px solid var(--line); }
+.impact div:last-child { border-right: 0; }
+.impact b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.03em; color: var(--navy); line-height: 1; }
+.impact div:nth-child(2) b { color: var(--green); }
+.impact small { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 8px; line-height: 1.35; font-weight: 500; }
+
+.body { padding: 36px 52px 44px; }
+section { margin-top: 34px; }
+section:first-child { margin-top: 0; }
+h2 { font: 600 12.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--navy-2); display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+h2 b { background: var(--navy); color: #fff; padding: 4px 8px; border-radius: 5px; font-weight: 600; }
+h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+p.sum { font-size: 15.5px; line-height: 1.65; color: var(--ink-2); }
+p.sum strong { color: var(--ink); }
+
+/* Kompetensi */
+.comp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.comp .c { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.comp .c h3 { font-size: 14.5px; font-weight: 800; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+.comp .c h3::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--green); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span { font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); padding: 4px 9px; border-radius: 7px; color: var(--ink-2); line-height: 1.3; }
+.comp .c.tools { grid-column: 1 / -1; }
+.comp .c.tools .chips span { background: var(--navy-soft); border-color: transparent; color: var(--navy); font-weight: 600; }
+
+/* Pengalaman — timeline seperti tracker deck */
+.tl { position: relative; padding-left: 30px; }
+.tl::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 3px; background: linear-gradient(var(--green), var(--navy) 30%, #C9CDD3); border-radius: 2px; }
+.job { position: relative; padding-bottom: 26px; break-inside: avoid; }
+.job:last-child { padding-bottom: 0; }
+.job::before { content: ''; position: absolute; left: -29px; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: var(--paper); border: 3px solid var(--navy); }
+.job.cur::before { background: var(--green); border-color: var(--green); box-shadow: 0 0 0 5px rgba(30, 133, 86, .18); }
+.job .top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.job h3 { font-size: 17px; font-weight: 800; }
+.job h3 em { font-style: normal; font-weight: 600; color: var(--navy-2); }
+.job .when { font: 600 12px var(--mono); color: var(--muted); letter-spacing: .04em; white-space: nowrap; }
+.job .ctx { font-size: 13px; color: var(--muted); font-style: italic; margin-top: 3px; }
+.job ul { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+.job li { font-size: 14px; line-height: 1.55; color: var(--ink-2); padding-left: 18px; position: relative; }
+.job li::before { content: ''; position: absolute; left: 2px; top: 9px; width: 6px; height: 6px; border-radius: 2px; background: var(--navy-2); }
+.job li b { color: var(--ink); font-weight: 700; }
+.job li .m { font-weight: 800; color: var(--green); }
+
+/* Bawah: pendidikan, sertifikasi, dll */
+.grid2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; }
+.certs { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.certs li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 13.5px; font-weight: 600; }
+.certs li small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
+.certs li .d { font: 600 11.5px var(--mono); color: var(--navy); background: var(--navy-soft); padding: 3px 7px; border-radius: 5px; white-space: nowrap; }
+.certs li.top { border-color: var(--green); background: var(--green-soft); }
+.certs li.top .d { background: var(--green); color: #fff; }
+.mini { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.mini b { color: var(--ink); display: block; font-size: 14.5px; }
+.mini .when { font: 600 11.5px var(--mono); color: var(--muted); }
+.acts { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.acts li { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); display: grid; grid-template-columns: 70px 1fr; gap: 10px; }
+.acts li span { font: 600 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--navy-2); padding-top: 2px; }
+.award { display: flex; gap: 12px; align-items: center; background: var(--green-soft); border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 600; color: #155C3C; }
+.award::before { content: '★'; font-size: 18px; color: var(--green); }
+
+.foot { padding: 18px 52px 22px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font: 500 12px var(--f); color: var(--muted); }
+.foot b { font: 600 12px var(--mono); color: var(--navy); }
+
+/* Mobile */
+@media (max-width: 720px) {
+    body { padding: 68px 0 0; }
+    .sheet { border-radius: 0; }
+    .hero { grid-template-columns: 1fr; padding: 32px 20px; gap: 18px; }
+    .photo { width: 110px; height: 110px; }
+    h1 { font-size: 32px; }
+    .impact { grid-template-columns: 1fr 1fr; }
+    .impact div:nth-child(2) { border-right: 0; }
+    .impact div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    .body { padding: 28px 20px; }
+    .comp, .grid2 { grid-template-columns: 1fr; }
+    .foot { padding: 16px 20px; flex-direction: column; gap: 4px; }
+    .bar .ttl { display: none; }
+}
+
+/* Print / Save as PDF — A4 */
+@media print {
+    @page { size: A4; margin: 10mm 0 12mm; }
+    @page :first { margin-top: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { background: var(--paper); padding: 0; }
+    .bar { display: none; }
+    .sheet { max-width: none; border-radius: 0; box-shadow: none; }
+    .rv { opacity: 1; transform: none; animation: none; }
+    .job, .comp .c, .certs li, .mini { break-inside: avoid; }
+    h2 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+
+<nav class="bar">
+    <a href="./">← Kembali ke deck</a>
+    <span class="ttl">Lampiran · Curriculum Vitae</span>
+    <button class="primary" onclick="window.print()">Unduh PDF</button>
+</nav>
+
+<article class="sheet">
+
+    <!-- HEADER -->
+    <header class="hero">
+        <div class="photo rv" style="--d:0"><img src="photo.png" alt="M Nurfajar Ridla"></div>
+        <div>
+            <div class="eyebrow rv" style="--d:1"><i></i>Curriculum Vitae</div>
+            <h1 class="rv" style="--d:2">M Nurfajar Ridla<span>, PMP</span></h1>
+            <div class="role rv" style="--d:3">Project Manager · PMO · Agile Delivery</div>
+            <div class="contact rv" style="--d:4">
+                <span>📍 Jakarta, Indonesia</span>
+                <a href="https://www.linkedin.com/in/mnurfajarridla" target="_blank" rel="noopener">in&nbsp; linkedin.com/in/mnurfajarridla</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ANGKA DAMPAK -->
+    <div class="impact rv" style="--d:5">
+        <div><b>12+ tahun</b><small>Telco, e-commerce &amp; online travel</small></div>
+        <div><b>87,5%</b><small>Waktu aktivasi layanan lebih cepat (Autonomous Network)</small></div>
+        <div><b>IDR 1,85 M</b><small>Estimasi penghematan per tahun dari migrasi platform</small></div>
+        <div><b>PMP · PSM II</b><small>&amp; ICP-ACC certified</small></div>
+    </div>
+
+    <div class="body">
+
+        <section class="rv" style="--d:6">
+            <h2><b>01</b>Professional summary</h2>
+            <p class="sum"><strong>PMP-certified Agile Delivery, Project Manager and PMO practitioner</strong> with 12+ years of experience across telecommunications, e-commerce, and online travel. Manages end-to-end delivery (scope, schedule, budget, risk, and stakeholder governance) using hybrid predictive and Agile approaches. Currently strengthening project governance in Telkom Indonesia's Project Management Office. Led an autonomous network initiative that cut service activation time by <strong>87.5%</strong>, and platform migrations with estimated cost savings of <strong>IDR 1.85 billion per year</strong>. PMP, PSM II, and ICP-ACC certified.</p>
+        </section>
+
+        <section class="rv" style="--d:7">
+            <h2><b>02</b>Core competencies</h2>
+            <div class="comp">
+                <div class="c"><h3>Project Management</h3><div class="chips"><span>Scope &amp; Schedule Baseline</span><span>Budget Estimation &amp; Cost Control</span><span>Risk &amp; Issue Management</span><span>Change Control</span><span>Dependency Management</span><span>Resource Allocation</span><span>UAT &amp; Go-Live</span></div></div>
+                <div class="c"><h3>Governance &amp; PMO</h3><div class="chips"><span>Project Governance &amp; Phase Gates</span><span>RACI</span><span>Status &amp; Portfolio Reporting</span><span>PM Standards &amp; Methodology</span><span>Lessons Learned &amp; Knowledge Management</span><span>Vendor &amp; Contract Management (KAK, RAB, SPK, BAST)</span></div></div>
+                <div class="c"><h3>Agile &amp; Delivery</h3><div class="chips"><span>Hybrid (Predictive-Agile) Delivery</span><span>Scrum</span><span>Kanban</span><span>SAFe</span><span>Agile Transformation</span><span>Release Management</span></div></div>
+                <div class="c"><h3>Leadership &amp; Stakeholders</h3><div class="chips"><span>Stakeholder Management</span><span>Cross-functional Leadership</span><span>Conflict Resolution</span><span>Change Management</span><span>Coaching &amp; Mentoring</span></div></div>
+                <div class="c tools"><h3>Tools</h3><div class="chips"><span>Jira</span><span>Confluence</span><span>Taiga</span><span>Outline</span><span>Miro</span><span>Asana</span><span>MS Project</span><span>Excel</span><span>Power BI</span></div></div>
+            </div>
+        </section>
+
+        <section class="rv" style="--d:8">
+            <h2><b>03</b>Professional experience</h2>
+            <div class="tl">
+
+                <div class="job cur">
+                    <div class="top"><h3>Telkom Indonesia · <em>Scrum Master – Project Management Office</em></h3><span class="when">Jan 2026 – Present · Jakarta</span></div>
+                    <ul>
+                        <li>Member of the <b>PMTO Task Force (Satgas PMTO)</b>, leading the delivery workstream: assessed pain points in the Pre-Delivery and Delivery project flows and redesigned them with phase gates, RACI, and clearer handovers</li>
+                        <li>Designed the <b>Change Request Management process</b> (submit CR, impact assessment, client approval, baseline update) within the delivery flow to control changes to scope, schedule, and cost</li>
+                        <li>Built the transformation roadmap for three programs (Refine Pre-Delivery Flow, Refine Delivery Flow, Solution Capability Catalogue), producing a standardized delivery flow, a Change Request process, and a solution capability catalogue as reusable assets for project teams</li>
+                        <li>Developed and governed project management standards, methodologies, and templates; monitored, evaluated, and assessed <b>5 projects</b>, identifying gaps and recommending improvements to delivery performance</li>
+                        <li>Prototyped <b>View360</b>, a PMO monitoring platform with project- and portfolio-level dashboards, weekly and monthly status reporting, and role-based access for PMs and PMO</li>
+                        <li>Managed lessons learned and project management knowledge management to support continuous improvement across projects</li>
+                    </ul>
+                </div>
+
+                <div class="job">
+                    <div class="top"><h3>Telkom Indonesia · <em>Scrum Master</em></h3><span class="when">Jan 2023 – Dec 2025 · Jakarta</span></div>
+                    <div class="ctx">Acting as Project Manager alongside the Scrum Master role, owning scope, schedule, budget, risks, stakeholders, and go-live for the initiatives below</div>
+                    <ul>
+                        <li>Led end-to-end delivery of the <b>Autonomous Network – WiFi Activation Order</b> initiative across network, IT, and operations (5 units, 6-month timeline), managing cross-unit dependencies, risks, and go-live; achieved <span class="m">87.5%</span> improvement in Time to Service Activation (provisioning time reduced to 3 hours), raised Automated Provisioning Rate from below 10% to <span class="m">80%</span>, and improved Auto-Recovery Rollback Success Rate by <span class="m">60%</span></li>
+                        <li>Led end-to-end migration of <b>Atlassian Confluence to self-hosted open-source Outline</b>, driven by UU PDP compliance and a cost-efficiency directive; estimated cost reduction of <span class="m">IDR 750 million per year</span>. Planned migration scope, timeline, and cutover; led change management across squads (socialization, training, onboarding); designed the information architecture and documentation governance; and acted as Product Owner for the platform</li>
+                        <li>Led end-to-end migration of <b>Atlassian Jira to self-hosted open-source Taiga</b>, driven by UU PDP compliance and a cost-efficiency directive; estimated cost reduction of <span class="m">IDR 1.1 billion per year</span>. Managed change across divisions, defined operational governance and workflow standards, and acted as Product Owner for the platform, including technical quality control</li>
+                        <li>Supported delivery of <b>TelkomGPT</b>, an internal generative AI chatbot planned for commercialization (estimated value of about IDR 2.8 billion per year): removed cross-unit impediments and dependencies to speed up delivery, and supported the Product Owner in defining the product vision</li>
+                        <li><b>Legion Design System:</b> drove delivery and rollout across 12 Telkom tribes (14 socialization sessions; median adoption at Level 2 by Q2 2023), enabling hi-fi design <span class="m">5x</span> faster, design-to-development handover <span class="m">4x</span> faster, and assets <span class="m">10x</span> more reusable across projects</li>
+                        <li>Led Agile delivery and transformation across multiple tribes within the Digital Business &amp; Technology division, standardizing ways of working and Scrum Master roles and competencies</li>
+                        <li>Initiated the Agile Coach role framework for Scrum Masters (coaching model, responsibilities, cross-unit scope) to address systemic impediments; coached Product Owners on iterative delivery and backlog alignment; contributed to the Board of Experts (Agility and Scrum)</li>
+                    </ul>
+                </div>
+
+                <div class="job">
+                    <div class="top"><h3>SIRCLO · <em>Lead Scrum Master</em></h3><span class="when">Aug 2018 – Dec 2022 · Jakarta</span></div>
+                    <div class="ctx">Omnichannel commerce enabler in Indonesia</div>
+                    <ul>
+                        <li>Led delivery of <b>Orami</b>, a digital parenting and baby-gear platform serving B2B, B2C, and B2B2C models, across 5–7 development teams before advancing to Lead Scrum Master, improving sprint predictability, shortening lead time, and increasing release frequency</li>
+                        <li>Defined delivery KPIs and Agile maturity indicators with the Head of Division and designed cross-functional team structures, enabling data-driven evaluation of delivery performance</li>
+                        <li>Managed cross-team impediments and dependencies and facilitated stakeholder alignment to maintain delivery flow</li>
+                        <li>Led and scaled the Scrum Master community, coaching Scrum Masters, Product Owners, and teams on backlog management, prioritization, and consistent delivery standards</li>
+                    </ul>
+                </div>
+
+                <div class="job">
+                    <div class="top"><h3>Berrykitchen (now YammyCorp) · <em>IT Business Analyst</em></h3><span class="when">Mar 2016 – Aug 2018 · Jakarta</span></div>
+                    <div class="ctx">Catering and food court management</div>
+                    <ul>
+                        <li>Bridged requirements across all internal divisions (purchasing, finance, and kitchen team) and built an internal support system covering their operational needs</li>
+                        <li>Developed internal applications for purchasing and financial recording, translating cross-division requirements into functional and technical specifications</li>
+                        <li>Focused on delivering a valuable online catering product with strong UI/UX, iterating continuously to meet evolving customer needs</li>
+                        <li>Introduced Scrum as a new way of working: facilitated Sprint Planning, Daily Stand-up, Sprint Review, and Retrospective, and coached development teams toward self-organization</li>
+                        <li>Supported Product Owners in product backlog management and prioritization; managed deployment planning and release coordination</li>
+                    </ul>
+                </div>
+
+                <div class="job">
+                    <div class="top"><h3>Tiket.com · <em>Project Management Officer &amp; IT Business Analyst</em></h3><span class="when">Sep 2014 – Mar 2016 · Jakarta</span></div>
+                    <div class="ctx">Pioneer of online travel agency (OTA) in Indonesia: flight, hotel, event &amp; recreation, train, and car rental; 2 development teams and about 200 employees at the time</div>
+                    <ul>
+                        <li>Managed end-to-end project planning, including milestone definition, resource allocation, and budget estimation</li>
+                        <li>Defined project frameworks, processes, and performance metrics to improve delivery governance, predictability, and management visibility</li>
+                        <li>Oversaw the full implementation lifecycle, including testing, deployment, and User Acceptance Testing (UAT); monitored progress through reporting and analytics</li>
+                        <li>Led end-to-end development of hotel and events products, translating requirements from internal stakeholders and external partners (hotels, villas)</li>
+                        <li>Led Agile-based project execution as acting Scrum Master, supporting effective delivery and cross-functional collaboration</li>
+                    </ul>
+                </div>
+
+                <div class="job">
+                    <div class="top"><h3>PT Triklin Rekatama · <em>Web Developer</em></h3><span class="when">Dec 2013 – Sep 2014 · Jakarta</span></div>
+                    <div class="ctx">IT consultancy company</div>
+                    <ul>
+                        <li>Developed and maintained a web-based Procure-to-Pay (P2P) system for an enterprise client, as a full-stack developer</li>
+                        <li>Collaborated with cross-functional teams and supported User Acceptance Testing (UAT) to meet business requirements</li>
+                    </ul>
+                </div>
+
+            </div>
+        </section>
+
+        <div class="grid2">
+            <section class="rv" style="--d:9">
+                <h2><b>04</b>Training &amp; certification</h2>
+                <ul class="certs">
+                    <li class="top"><span>PMP — Project Management Professional<small>PMI</small></span><span class="d">Oct 2026</span></li>
+                    <li><span>Professional Scrum Master II (PSM II)<small>Scrum.org</small></span><span class="d">Nov 2024</span></li>
+                    <li><span>ICP-ACC Agile Certified Coach<small>ICAgile</small></span><span class="d">Nov 2024</span></li>
+                    <li><span>Professional Scrum Master I (PSM I)<small>Scrum.org</small></span><span class="d">Oct 2023</span></li>
+                    <li><span>Professional Scrum Product Owner I (PSPO I)<small>Scrum.org</small></span><span class="d">Oct 2023</span></li>
+                    <li><span>Kanban Fundamental Training<small>Adaptiva</small></span><span class="d">Oct 2023</span></li>
+                    <li><span>Project Management Certificate<small>Google</small></span><span class="d">Oct 2023</span></li>
+                </ul>
+            </section>
+            <div>
+                <section class="rv" style="--d:10">
+                    <h2><b>05</b>Education</h2>
+                    <div class="mini"><b>Polytechnic of Bandung</b>Bachelor of Applied Science in Informatics<br><span class="when">Dec 2009 – Sep 2014</span></div>
+                </section>
+                <section class="rv" style="--d:11">
+                    <h2><b>06</b>Awards</h2>
+                    <div class="award">Change Agent — SIRCLO company appreciation award (2021)</div>
+                </section>
+                <section class="rv" style="--d:12">
+                    <h2><b>07</b>Community</h2>
+                    <ul class="acts">
+                        <li><span>Mentor</span>Kelas.work — Scrum Master in Product Development</li>
+                        <li><span>Mentor</span>Arkademi.com — Optimize Work to Achieve Sprint Excellence</li>
+                        <li><span>Speaker</span>Ekipa Agile Innovation Space — Driving Innovation Starts from Within (Feb 2024)</li>
+                        <li><span>Speaker</span>Agile Indonesia — Opportunity Through Workload Analytics (Jul 2024)</li>
+                        <li><span>Speaker</span>Telkom University — Agile Development in Real Life (Jan 2022)</li>
+                    </ul>
+                </section>
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="foot"><span>Lampiran — Smart Order Tracking · Project Recovery Plan</span><b>M NURFAJAR RIDLA, PMP</b></footer>
+</article>
+
+</body>
+</html>

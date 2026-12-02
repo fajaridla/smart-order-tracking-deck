@@ -3,7 +3,9 @@
 Deck presentasi (HTML satu file) untuk Take Home Test Project Manager 2026 · ShopEZ.
 
 - `index.html` — buka di browser. Mandiri, tanpa build.
-- `smart-order-tracking-deck.pdf` — versi statis (19 halaman: 15 slide + 4 backup).
+- `smart-order-tracking-deck.pdf` — versi statis (20 halaman: 15 slide + 4 backup + lampiran CV).
+- `cv.html` — lampiran CV dengan tema yang sama (tombol "Unduh PDF" untuk A4).
+- `CV-M-Nurfajar-Ridla.pdf` — versi PDF CV.
 
 ## Kontrol
 
@@ -19,7 +21,7 @@ Slide interaktif: hover matriks usulan × problem (slide 5), hover kolom opsi (s
 
 ## Foto profil
 
-Letakkan foto sebagai `photo.jpg` di folder yang sama dengan `index.html`. Jika tidak ada, avatar menampilkan inisial "R".
+`photo.png` dipakai di slide judul, penutup, lampiran CV, dan `cv.html`. Ganti file ini untuk memperbarui foto.
 
 ## Export PDF
 
