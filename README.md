@@ -26,3 +26,7 @@ Slide interaktif: hover matriks usulan × problem (slide 5), hover kolom opsi (s
 ## Export PDF
 
 Buka di Chrome → Print → Save as PDF (layout landscape, background graphics aktif).
+
+## Versi PowerPoint (editable)
+
+`smart-order-tracking-deck.pptx` — 20 slide, semua teks/tabel/bentuk native dan bisa diedit; speaker notes + alokasi waktu ada di Notes. Slide 5 → 6–13 dan "← Peta usulan" berupa hyperlink (aktif di mode Slide Show). Font: Calibri. Generator: `pptx-build/build.js` (pptxgenjs).
