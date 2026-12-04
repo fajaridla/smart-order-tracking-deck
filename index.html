@@ -251,11 +251,18 @@ h2 { font-weight: 750; font-size: 50px; line-height: 1.12; letter-spacing: -.022
    SLIDE 5 — MATRIKS PEMETAAN
    =========================================== */
 .mx-wrap { display: grid; grid-template-columns: 1fr 250px; gap: 28px; }
-.mx { display: grid; grid-template-columns: 450px repeat(16, 1fr); font-size: 19px; }
+.mx { display: grid; grid-template-columns: 150px 420px repeat(16, 1fr); font-size: 19px; }
+.mx .ph { height: auto !important; flex-direction: column; align-items: flex-start !important; justify-content: center; gap: 4px; padding: 0 12px 0 14px; margin-right: 10px; border-bottom: 3px solid var(--paper) !important; border-left: 4px solid var(--navy); background: var(--navy-soft); border-radius: 0 10px 10px 0; }
+.mx .ph b { font: 700 12.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--navy-2); }
+.mx .ph span { font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.15; }
+.mx .ph em { font-style: normal; font-size: 13.5px; color: var(--muted); line-height: 1.25; }
+.mx .ph.p3 { background: var(--green-soft); border-left-color: var(--green); }
+.mx .ph.p3 b { color: var(--green); }
 .mx > div { height: 52px; display: flex; align-items: center; border-bottom: 1px solid var(--line); transition: background .2s, color .2s, opacity .2s; }
 .mx .ch { justify-content: center; font: 600 15px var(--mono); color: var(--muted); border-bottom: 2px solid var(--ink); }
 .mx .rh { font-weight: 650; gap: 12px; padding-right: 12px; white-space: nowrap; overflow: hidden; }
-.mx .rh { cursor: pointer; }
+.mx .rh { cursor: pointer; position: relative; }
+.mx .rh .go { position: absolute; right: 8px; box-shadow: 0 0 0 6px var(--paper); }
 .mx .rh .go { margin-left: auto; font: 700 13px var(--mono); color: #fff; background: var(--green); padding: 5px 9px; border-radius: 7px; opacity: 0; transform: translateX(-6px); transition: opacity .2s, transform .25s var(--ease); white-space: nowrap; }
 .mx .rh:hover .go { opacity: 1; transform: none; }
 .mx .rh:hover { color: var(--navy); }
@@ -804,12 +811,13 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
             <div class="mx ix rv" id="matrix" style="--d:2"></div>
             <div class="mx-side rv" style="--d:3">
                 <div class="cover"><div class="big">16<small>/16</small></div><div class="cap">problem tertutup oleh minimal satu usulan</div></div>
+                <div class="mx-hint"><b style="color:var(--ink)">Urutan 1–8 = prioritas eksekusi</b>, berdasarkan urgensi dan ketergantungan — sama dengan roadmap slide 14.</div>
                 <div class="mx-hint">Arahkan kursor untuk melihat pemetaan. <b style="color:var(--navy)">Klik usulan</b> untuk membuka detailnya.</div>
             </div>
         </div>
         <div class="legend ix rv" id="legend" style="--d:4"></div>
     </div>
-    <aside class="notes">Tunjukkan bahwa tidak ada problem yang tertinggal.</aside>
+    <aside class="notes">Tunjukkan bahwa tidak ada problem yang tertinggal. Urutan 1–8 adalah prioritas eksekusi: usulan 1–4 di minggu 1 karena urgen (delay dan API partner sedang memburuk, Marketing sedang menyiapkan campaign) dan menjadi prasyarat baseline; usulan 5–6 di minggu 2 karena butuh PO dan hasil triage; usulan 7–8 berjalan penuh setelah baseline ada sebagai acuan.</aside>
 </section>
 
 <!-- ===========================================
@@ -1292,6 +1300,7 @@ body.editing .slide [contenteditable="true"]:hover { outline: 2px dashed rgba(31
    DATA — pemetaan usulan × problem (slide 5)
    =========================================== */
 const PROBLEMS = ['Timeline tidak jelas','Progress 20% setelah 4 minggu','Scope sering berubah','Requirement belum jelas','API partner belum stabil','Task sudah delay','QA tidak dilibatkan','Testing berisiko mepet','Business ingin launch tepat target','Business terus menambah request','Prioritas belum disepakati','CEO ekspektasi tinggi','Marketing menyiapkan campaign dengan asumsi','Timeline tidak realistis jika full scope','Risiko keterlambatan tinggi','Alignment antar tim lemah'];
+const PHASES = { 1: [4, '', 'Minggu 1', 'Ambil kendali', 'urgen: masalah sedang aktif'], 5: [2, '', 'Minggu 2', 'Re-plan', 'butuh hasil 1–2'], 7: [2, ' p3', 'Minggu 3–4', 'Jalankan', 'butuh baseline'] };
 const PROPOSALS = [
     ['Organisasi project', [4,7,11,16]],
     ['Penanganan task delay', [2,6]],
@@ -1306,10 +1315,12 @@ const PROPOSALS = [
 function buildMatrix() {
     const mx = document.getElementById('matrix');
     const lg = document.getElementById('legend');
-    let html = '<div class="ch" style="justify-content:flex-start;font-family:var(--mono)">Usulan</div>';
+    let html = '<div class="ch" style="justify-content:flex-start;font-family:var(--mono)">Prioritas</div><div class="ch" style="justify-content:flex-start;font-family:var(--mono)">Usulan</div>';
     for (let p = 1; p <= 16; p++) html += `<div class="ch" data-p="${p}">P${p}</div>`;
     let k = 0;
     PROPOSALS.forEach(([name, ps], i) => {
+        const ph = PHASES[i+1];
+        if (ph) html += `<div class="ph${ph[1]}" style="grid-row: span ${ph[0]}"><b>${ph[2]}</b><span>${ph[3]}</span><em>${ph[4]}</em></div>`;
         html += `<div class="rh" data-u="${i+1}" title="Buka detail usulan ${i+1} (slide ${i+6})"><span class="no">${i+1}</span>${name.replace('&','&amp;')}<span class="go">slide ${i+6} →</span></div>`;
         for (let p = 1; p <= 16; p++) {
             const on = ps.includes(p);
@@ -1326,7 +1337,7 @@ function buildMatrix() {
     const byU = u => {
         clear(); mx.classList.add('hl'); lg.classList.add('hl');
         const ps = PROPOSALS[u-1][1];
-        mx.querySelectorAll(':scope > div').forEach(el => {
+        mx.querySelectorAll(':scope > div:not(.ph)').forEach(el => {
             const eu = +el.dataset.u, ep = +el.dataset.p;
             const keep = el.classList.contains('ch') ? (!ep || ps.includes(ep)) : eu === u;
             el.classList.toggle('dim', !keep);
@@ -1337,7 +1348,7 @@ function buildMatrix() {
     const byP = p => {
         clear(); mx.classList.add('hl'); lg.classList.add('hl');
         const us = PROPOSALS.map((x, i) => x[1].includes(p) ? i+1 : 0).filter(Boolean);
-        mx.querySelectorAll(':scope > div').forEach(el => {
+        mx.querySelectorAll(':scope > div:not(.ph)').forEach(el => {
             const eu = +el.dataset.u, ep = +el.dataset.p;
             let keep;
             if (el.classList.contains('ch')) keep = !ep || ep === p;

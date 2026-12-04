@@ -210,24 +210,32 @@ pres.addSection({ title: '8 usulan' });
     title(s, 'Delapan usulan, diurutkan sesuai prioritas, menutup seluruh 16 problem');
     const PROPOSALS = [['Organisasi project', [4, 7, 11, 16]], ['Penanganan task delay', [2, 6]], ['Risiko & respons', [5, 14, 15]], ['Stakeholder engagement', [9, 12, 13]], ['Baseline (MoSCoW → MVP → schedule)', [1, 2, 8, 9, 11, 14]], ['Change control & refinement', [3, 4, 7, 10]], ['Cadence koordinasi', [16]], ['Monitoring project health', [2, 6, 15]]];
     const PROBLEMS = ['Timeline tidak jelas', 'Progress 20% setelah 4 minggu', 'Scope sering berubah', 'Requirement belum jelas', 'API partner belum stabil', 'Task sudah delay', 'QA tidak dilibatkan', 'Testing berisiko mepet', 'Business ingin launch tepat target', 'Business terus menambah request', 'Prioritas belum disepakati', 'CEO ekspektasi tinggi', 'Marketing menyiapkan campaign dengan asumsi', 'Timeline tidak realistis jika full scope', 'Risiko keterlambatan tinggi', 'Alignment antar tim lemah'];
-    const hdr = [head('Usulan'), ...Array.from({ length: 16 }, (_, i) => head(`P${i + 1}`, { align: 'center', fontSize: 8.5, charSpacing: 0 })), head('Detail', { align: 'center' })];
+    const hdr = [head('Usulan'), ...Array.from({ length: 16 }, (_, i) => head(`P${i + 1}`, { align: 'center', fontSize: 8, charSpacing: 0, margin: [0.04, 0, 0.04, 0] })), head('Detail', { align: 'center' })];
     const body = PROPOSALS.map(([n, ps], i) => [
         cell(`${i + 1}   ${n}`, { bold: true, color: INK }),
         ...Array.from({ length: 16 }, (_, p) => ps.includes(p + 1)
             ? cell('✓', { align: 'center', bold: true, color: WHITE, fill: { color: NAVY }, border: [{ type: 'solid', pt: 2, color: PAPER }, { type: 'solid', pt: 2, color: PAPER }, { type: 'solid', pt: 2, color: PAPER }, { type: 'solid', pt: 2, color: PAPER }] })
             : cell('', {})),
-        { text: [{ text: `slide ${i + 6} →`, options: { hyperlink: { slide: i + 6, tooltip: `Buka usulan ${i + 1}` }, color: GREEN, bold: true } }], options: { align: 'center', border: cellB(), fontSize: 11 } },
+        { text: [{ text: `slide ${i + 6} →`, options: { hyperlink: { slide: i + 6, tooltip: `Buka usulan ${i + 1}` }, color: GREEN, bold: true } }], options: { align: 'center', border: cellB(), fontSize: 10.5, margin: [0.04, 0.02, 0.04, 0.02] } },
     ]);
-    table(s, [hdr, ...body], { x: X0, y: 1.78, w: 10.3, colW: [3.0, ...Array(16).fill(0.38), 1.22], rowH: [0.34, ...Array(8).fill(0.36)], fontSize: 12.5 });
+    table(s, [hdr, ...body], { x: X0 + 1.3, y: 1.78, w: 9.03, colW: [3.03, ...Array(16).fill(0.32), 0.88], rowH: [0.34, ...Array(8).fill(0.36)], fontSize: 11.5 });
+    label(s, 'Prioritas', X0, 1.93, 1.2);
+    s.addShape(S.LINE, { x: X0, y: 2.12, w: 1.3, h: 0, line: { color: INK, width: 1.5 } });
+    [[0, 4, 'Minggu 1', 'Ambil kendali', 'urgen: masalah aktif', NAVYS, NAVY, NAVY2], [4, 2, 'Minggu 2', 'Re-plan', 'butuh hasil 1–2', NAVYS, NAVY, NAVY2], [6, 2, 'Minggu 3–4', 'Jalankan', 'butuh baseline', GREENS, GREEN, GREEN]].forEach(([r, n, wk, t, why, f, bar, c]) => {
+        const y = 2.15 + r * 0.36, h = n * 0.36 - 0.05;
+        s.addShape(S.RECTANGLE, { x: X0, y, w: 1.18, h, fill: { color: f }, line: { type: 'none' } });
+        s.addShape(S.RECTANGLE, { x: X0, y, w: 0.05, h, fill: { color: bar }, line: { type: 'none' } });
+        T(s, [{ text: wk.toUpperCase(), options: { fontSize: 8.5, bold: true, color: c, charSpacing: 1, breakLine: true } }, { text: t, options: { fontSize: 11.5, bold: true, color: INK, breakLine: true } }, { text: why, options: { fontSize: 9, color: MUTED } }], { x: X0 + 0.12, y, w: 1.03, h, valign: 'middle' });
+    });
     box(s, 11.17, 1.78, 1.5, 1.85, { fill: NAVY, line: null });
     T(s, [{ text: '16', options: { fontSize: 40, bold: true, color: WHITE } }, { text: '/16', options: { fontSize: 20, bold: true, color: ICE } }], { x: 11.17, y: 1.9, w: 1.5, h: 0.75, align: 'center', valign: 'middle' });
     T(s, 'problem tertutup oleh minimal satu usulan', { x: 11.3, y: 2.7, w: 1.24, h: 0.8, fontSize: 11, color: 'D5DDE6', align: 'center' });
-    T(s, 'Klik "slide N →" untuk membuka detail usulan (mode Slide Show).', { x: 11.17, y: 3.75, w: 1.5, h: 0.9, fontSize: 10, color: MUTED });
+    T(s, [{ text: 'Urutan 1–8 = prioritas eksekusi', options: { bold: true, color: INK, breakLine: true } }, { text: 'berdasarkan urgensi & ketergantungan (= roadmap slide 14).', options: { breakLine: true, paraSpaceAfter: 6 } }, { text: 'Klik "slide N →" untuk detail (Slide Show).' }], { x: 11.17, y: 3.75, w: 1.5, h: 1.4, fontSize: 10, color: MUTED });
     PROBLEMS.forEach((t, i) => {
         const col = i % 4, row = Math.floor(i / 4);
         T(s, [{ text: `P${i + 1}  `, options: { bold: true, color: NAVY } }, { text: t }], { x: X0 + col * 3.05, y: 5.4 + row * 0.34, w: 2.95, h: 0.32, fontSize: 11.5, valign: 'middle' });
     });
-    notes(s, 1.5, 'Tunjukkan bahwa tidak ada problem yang tertinggal.\n\nTransisi dari slide 4: "Opsi B hanya berhasil kalau tiga syaratnya terpenuhi. Delapan usulan berikut adalah cara saya memastikan syarat itu terpenuhi — sekaligus menutup seluruh 16 problem."');
+    notes(s, 1.5, 'Tunjukkan bahwa tidak ada problem yang tertinggal.\n\nUrutan 1–8 adalah prioritas eksekusi: usulan 1–4 di minggu 1 karena urgen (delay dan API partner sedang memburuk, Marketing sedang menyiapkan campaign) dan menjadi prasyarat baseline; usulan 5–6 di minggu 2 karena butuh PO dan hasil triage; usulan 7–8 berjalan penuh setelah baseline ada sebagai acuan.\n\nTransisi dari slide 4: "Opsi B hanya berhasil kalau tiga syaratnya terpenuhi. Delapan usulan berikut adalah cara saya memastikan syarat itu terpenuhi — sekaligus menutup seluruh 16 problem."');
 }
 
 /* =====================================================================
